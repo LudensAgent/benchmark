@@ -160,6 +160,36 @@ export function ModelDrawer({ entry, lang, onClose }: ModelDrawerProps) {
             </div>
           </section>
 
+          {entry.reflex && (
+            <section>
+              <h3 className="drawer-section-title">
+                {lang === "zh" ? "实时威胁与战斗生存 (R1–R5)" : "Real-Time Threat & Survival (R1–R5)"}
+              </h3>
+              <div className="stat-grid">
+                <div className="stat-item">
+                  <div className="stat-label">{lang === "zh" ? "实时生存分" : "Reflex Score"}</div>
+                  <div className="stat-value">{entry.reflex.reflexScore.toFixed(1)}</div>
+                </div>
+                <div className="stat-item">
+                  <div className="stat-label">{lang === "zh" ? "存活 / 化解" : "Surv / Res"}</div>
+                  <div className="stat-value" style={{ fontSize: 13 }}>
+                    {entry.reflex.survivalRate.toFixed(0)}% / {entry.reflex.resolutionRate.toFixed(0)}%
+                  </div>
+                </div>
+                <div className="stat-item">
+                  <div className="stat-label">{lang === "zh" ? "首动 P50" : "First P50"}</div>
+                  <div className="stat-value">
+                    {entry.reflex.firstReflexP50Ms !== null ? formatLatencySec(entry.reflex.firstReflexP50Ms) : "—"}
+                  </div>
+                </div>
+                <div className="stat-item">
+                  <div className="stat-label">{lang === "zh" ? "平均思考承伤" : "Think Dmg"}</div>
+                  <div className="stat-value">{entry.reflex.avgThinkDamageHp.toFixed(1)} HP</div>
+                </div>
+              </div>
+            </section>
+          )}
+
           {entry.replaySlices.length > 0 && (
             <section>
               <h3 className="drawer-section-title">{t.drawerReplay}</h3>

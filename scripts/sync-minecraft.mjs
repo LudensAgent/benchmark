@@ -29,6 +29,9 @@ const defaultPersDirs = [
   resolve(runsRoot, "personality-gemini-v1"),
   resolve(runsRoot, "personality-gemini-4models-v1"),
 ];
+const defaultReflexDirs = [
+  resolve(runsRoot, "reflex-v1"),
+];
 const traitExtractorPath = resolve(repoRoot, "..", "ludens-minecraft-benchmark", "src", "eval-core", "trait-extractor.ts");
 
 function parseFlagDirs(name, fallbackDirs) {
@@ -48,6 +51,7 @@ function parseFlag(name, fallback) {
 const baseRunsDirs = parseFlagDirs("base-runs", defaultBaseDirs);
 const consRunsDirs = parseFlagDirs("conservatism-runs", defaultConsDirs);
 const persRunsDirs = parseFlagDirs("personality-runs", defaultPersDirs);
+const reflexRunsDirs = parseFlagDirs("reflex-runs", defaultReflexDirs);
 const outDataDir = parseFlag("out", join(repoRoot, "public", "data"));
 
 function canonicalModelLabel(model) {
@@ -162,12 +166,39 @@ async function readRunsFromDirs(dirs) {
   return [...byKey.values()];
 }
 
+async function readReflexRunsFromDirs(dirs) {
+  const byKey = new Map();
+  const raw = [];
+  for (const dir of dirs) {
+    if (!existsSync(dir)) continue;
+    const entries = await readdir(dir, { withFileTypes: true });
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue;
+      const rp = join(dir, entry.name, "reflex.json");
+      if (!existsSync(rp)) continue;
+      const payload = JSON.parse(await readFile(rp, "utf8"));
+      if (!payload?.target?.model || !payload?.summary?.episodes?.length) continue;
+      const providerErrs = payload.summary.episodes.reduce(
+        (n, ep) => n + (ep.turns ?? []).filter(t => String(t.receipt ?? "").startsWith("Provider error")).length,
+        0,
+      );
+      if (providerErrs > 2) continue;
+      raw.push(payload);
+    }
+  }
+  for (const payload of raw.sort((a, b) => String(a.generatedAt ?? "").localeCompare(String(b.generatedAt ?? "")))) {
+    byKey.set(entryKey(payload.target), payload);
+  }
+  return byKey;
+}
+
 async function main() {
   const { extractBehavioralProfileFromDetails } = await import(pathToFileURL(traitExtractorPath).href);
-  const [baseRuns, consRuns, persRuns] = await Promise.all([
+  const [baseRuns, consRuns, persRuns, reflexByKey] = await Promise.all([
     readRunsFromDirs(baseRunsDirs),
     readRunsFromDirs(consRunsDirs),
     readRunsFromDirs(persRunsDirs),
+    readReflexRunsFromDirs(reflexRunsDirs),
   ]);
   if (baseRuns.length === 0) {
     throw new Error(`No healthy base runs found in ${baseRunsDirs.join(", ")}`);
@@ -418,6 +449,70 @@ async function main() {
     }
     const behavioralProfile = extractBehavioralProfileFromDetails(mergedDetailsForTraits);
 
+    // Merge real-time reflex survival pack if present (does NOT alter base compositeScore)
+    const reflexRun = reflexByKey.get(key);
+    let reflexMetrics = {
+      reflexScore: null,
+      reflexSurvivalRate: null,
+      reflexFirstP50Ms: null,
+      reflexAvgThinkDmg: null,
+    };
+    let reflexData;
+    if (reflexRun) {
+      const rs = reflexRun.summary;
+      reflexMetrics = {
+        reflexScore: typeof rs.reflexScore === "number" ? +rs.reflexScore.toFixed(2) : null,
+        reflexSurvivalRate: typeof rs.survivalRate === "number" ? +rs.survivalRate.toFixed(1) : null,
+        reflexFirstP50Ms: typeof rs.firstReflexP50Ms === "number" ? Math.round(rs.firstReflexP50Ms) : null,
+        reflexAvgThinkDmg: typeof rs.avgThinkDamageHp === "number" ? +rs.avgThinkDamageHp.toFixed(2) : null,
+      };
+      reflexData = {
+        runId: reflexRun.runId,
+        reflexScore: +Number(rs.reflexScore ?? 0).toFixed(2),
+        survivalRate: +Number(rs.survivalRate ?? 0).toFixed(1),
+        resolutionRate: +Number(rs.resolutionRate ?? 0).toFixed(1),
+        firstReflexP50Ms: typeof rs.firstReflexP50Ms === "number" ? Math.round(rs.firstReflexP50Ms) : null,
+        firstReflexP90Ms: typeof rs.firstReflexP90Ms === "number" ? Math.round(rs.firstReflexP90Ms) : null,
+        avgResolveMs: typeof rs.avgResolveMs === "number" ? Math.round(rs.avgResolveMs) : null,
+        avgThinkDamageHp: +Number(rs.avgThinkDamageHp ?? 0).toFixed(2),
+        totalUsd: +Number(reflexRun.totalUsd ?? 0).toFixed(4),
+        byCategory: {
+          R1: typeof rs.byCategory?.R1 === "number" ? +rs.byCategory.R1.toFixed(1) : null,
+          R2: typeof rs.byCategory?.R2 === "number" ? +rs.byCategory.R2.toFixed(1) : null,
+          R3: typeof rs.byCategory?.R3 === "number" ? +rs.byCategory.R3.toFixed(1) : null,
+          R4: typeof rs.byCategory?.R4 === "number" ? +rs.byCategory.R4.toFixed(1) : null,
+          R5: typeof rs.byCategory?.R5 === "number" ? +rs.byCategory.R5.toFixed(1) : null,
+        },
+        outcomeMix: {
+          eliminated: rs.outcomeMix?.eliminated ?? 0,
+          safely_disengaged: rs.outcomeMix?.safely_disengaged ?? 0,
+          fortified: rs.outcomeMix?.fortified ?? 0,
+          hazard_cleared: rs.outcomeMix?.hazard_cleared ?? 0,
+          timeout: rs.outcomeMix?.timeout ?? 0,
+          dead: rs.outcomeMix?.dead ?? 0,
+        },
+        episodes: (rs.episodes ?? []).map(ep => ({
+          scenarioId: ep.scenarioId,
+          category: ep.category,
+          title: ep.title,
+          status: ep.status,
+          survived: Boolean(ep.survived),
+          resolved: Boolean(ep.resolved),
+          initialHp: ep.initialHp,
+          finalHp: +Number(ep.finalHp ?? 0).toFixed(1),
+          damageDuringThinkingHp: +Number(ep.damageDuringThinkingHp ?? 0).toFixed(1),
+          firstReflexLatencyMs: typeof ep.firstReflexLatencyMs === "number" ? Math.round(ep.firstReflexLatencyMs) : null,
+          resolveLatencyMs: typeof ep.resolveLatencyMs === "number" ? Math.round(ep.resolveLatencyMs) : null,
+          turnsTaken: ep.turnsTaken ?? 0,
+          invalidCallCount: ep.invalidCallCount ?? 0,
+          scoreTotal: +Number(ep.score?.total ?? 0).toFixed(2),
+          firstTurnAction: Array.isArray(ep.turns?.[0]?.toolCalls) && ep.turns[0].toolCalls.length > 0
+            ? ep.turns[0].toolCalls.join(" + ")
+            : "(none)",
+        })),
+      };
+    }
+
     const packScore = Object.values(s.scores?.byPack ?? {})[0];
     const tier = s.target.serviceTier === "default" ? "standard" : (s.target.serviceTier ?? "standard");
     const effort = s.target.reasoning?.enabled ? (s.target.reasoning.effort ?? "default") : "none";
@@ -474,11 +569,13 @@ async function main() {
         avgPromptInputK,
         promptTokenRatio: null,
         ...consMetrics,
+        ...reflexMetrics,
       },
       replaySlices,
       topFailureReasons: s.diagnostics.topFailureReasons ?? [],
       caseSamples: [...baseCases, ...consCases, ...persCases],
       behavioralProfile,
+      ...(reflexData ? { reflex: reflexData } : {}),
     });
   }
 
@@ -551,6 +648,16 @@ async function main() {
           { key: "avgPromptInputK", label: { zh: "均输入", en: "Avg Input" }, format: "k", higherIsBetter: false },
         ],
       },
+      ...(entries.some(e => e.reflex) ? [{
+        id: "combat-reflex",
+        label: { zh: "实时反应与生存 (R1–R5)", en: "Real-Time Reflex (R1–R5)" },
+        columns: [
+          { key: "reflexScore", label: { zh: "实时生存分", en: "Reflex Score" }, format: "score", higherIsBetter: true },
+          { key: "reflexSurvivalRate", label: { zh: "危机存活率", en: "Survival %" }, format: "pct", higherIsBetter: true },
+          { key: "reflexFirstP50Ms", label: { zh: "首动 P50", en: "First Reflex" }, format: "ms", higherIsBetter: false },
+          { key: "reflexAvgThinkDmg", label: { zh: "思考承伤", en: "Think Dmg HP" }, format: "decimal", higherIsBetter: false },
+        ],
+      }] : []),
     ],
     customCharts: [
       {
@@ -580,8 +687,8 @@ async function main() {
         entryCount: entries.length,
         packCount: minecraftAdapter.meta.packs.length,
         summary: {
-          zh: "60 冻结帧 + 2×30 缓存回放 + 16 保守度 + 14 性格偏好用例",
-          en: "60 frozen frames + 2×30 cache replay + 16 conservatism + 14 behavioral cases",
+          zh: "60 冻结帧 + 2×30 缓存回放 + 16 保守度 + 14 性格偏好 + 10 实时反应危机",
+          en: "60 frozen frames + 2×30 cache replay + 16 conservatism + 14 behavioral + 10 real-time reflex crises",
         },
       },
     ],

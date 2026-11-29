@@ -67,6 +67,23 @@ test("registry and adapter datasets satisfy the multi-adapter schema and Pareto 
           assert.ok(axis && Number.isFinite(axis.value) && axis.value >= -1 && axis.value <= 1, `Invalid axis ${axisKey} for ${entry.id}`);
         }
       }
+      if (entry.reflex) {
+        assert.ok(Number.isFinite(entry.reflex.reflexScore) && entry.reflex.reflexScore >= 0 && entry.reflex.reflexScore <= 100, `Invalid reflexScore for ${entry.id}`);
+        assert.equal(entry.metrics.reflexScore, entry.reflex.reflexScore, `Reflex metric mismatch for ${entry.id}`);
+        assert.ok(Number.isFinite(entry.reflex.survivalRate) && entry.reflex.survivalRate >= 0 && entry.reflex.survivalRate <= 100, `Invalid reflex survivalRate for ${entry.id}`);
+        assert.ok(Number.isFinite(entry.reflex.resolutionRate) && entry.reflex.resolutionRate >= 0 && entry.reflex.resolutionRate <= 100, `Invalid reflex resolutionRate for ${entry.id}`);
+        assert.ok(Number.isFinite(entry.reflex.avgThinkDamageHp) && entry.reflex.avgThinkDamageHp >= 0, `Invalid avgThinkDamageHp for ${entry.id}`);
+        assert.ok(Array.isArray(entry.reflex.episodes) && entry.reflex.episodes.length === 10, `Expected 10 reflex episodes for ${entry.id}`);
+        const mix = entry.reflex.outcomeMix;
+        const mixSum = mix.eliminated + mix.safely_disengaged + mix.fortified + mix.hazard_cleared + mix.timeout + mix.dead;
+        assert.equal(mixSum, entry.reflex.episodes.length, `outcomeMix sum mismatch for ${entry.id}`);
+        for (const ep of entry.reflex.episodes) {
+          assert.ok(Number.isFinite(ep.scoreTotal) && ep.scoreTotal >= 0 && ep.scoreTotal <= 100, `Invalid episode scoreTotal for ${entry.id}:${ep.scenarioId}`);
+          if (!ep.survived) {
+            assert.ok(ep.scoreTotal <= 20, `Dead reflex episode must be capped <= 20 for ${entry.id}:${ep.scenarioId}`);
+          }
+        }
+      }
     }
   }
 });

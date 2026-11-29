@@ -6,6 +6,7 @@ import { ComparePage } from "./components/ComparePage";
 import { LeaderboardTable } from "./components/LeaderboardTable";
 import { ModelDrawer } from "./components/ModelDrawer";
 import { OverviewPage } from "./components/OverviewPage";
+import { ReflexSection } from "./components/ReflexSection";
 import { TopNav } from "./components/TopNav";
 import { dict, pickText } from "./i18n";
 import { formatLatencySec, shortModelLabel } from "./utils/format";
@@ -153,6 +154,9 @@ export function App() {
                   {activeAdapter.customCharts.length > 0 && (
                     <a className="anchor-link" href="#conservatism">{lang === "zh" ? "保守度校准" : "Calibration"}</a>
                   )}
+                  {activeAdapter.entries.some(e => e.reflex) && (
+                    <a className="anchor-link" href="#reflex">{lang === "zh" ? "实时生存" : "Reflex"}</a>
+                  )}
                   {activeAdapter.entries.some(e => e.behavioralProfile) && (
                     <a className="anchor-link" href="#personality">{lang === "zh" ? "性格画像" : "Fingerprint"}</a>
                   )}
@@ -226,6 +230,13 @@ export function App() {
           {/* Bands 2, 3, 4: Full-Width Visual Gallery (Frontiers, Economics Bars, Behavioral Quadrant) */}
           <ChartsSection
             adapter={activeAdapter}
+            entries={filteredEntries}
+            lang={lang}
+            onSelectModel={setInspected}
+          />
+
+          {/* Band 4.5: Real-Time Threat & Combat Survival Simulator (R1-R5) */}
+          <ReflexSection
             entries={filteredEntries}
             lang={lang}
             onSelectModel={setInspected}

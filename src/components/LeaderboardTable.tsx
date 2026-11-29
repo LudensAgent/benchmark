@@ -26,9 +26,26 @@ interface LeaderboardTableProps {
 }
 
 type SortKey = string;
+type ScoringPreset = "balanced" | "survival" | "budget";
 
-function sortValue(entry: ModelEntry, key: SortKey): number | null {
+function computePresetScore(entry: ModelEntry, preset: ScoringPreset): number {
+  if (preset === "balanced") return entry.core.compositeScore;
+  if (preset === "survival") {
+    const reflex = typeof entry.metrics.reflexScore === "number" ? entry.metrics.reflexScore : entry.dimensions.responsiveness;
+    const hazard = typeof entry.metrics.hazardCaution === "number" ? entry.metrics.hazardCaution : entry.core.compositeScore;
+    const resp = entry.dimensions.responsiveness;
+    return +(reflex * 0.35 + entry.core.compositeScore * 0.3 + hazard * 0.2 + resp * 0.15).toFixed(2);
+  }
+  // budget preset: smooth exponential cost efficiency + composite + cache hit + $/100-action efficiency
+  const hourlyCostScore = 100 * Math.exp(-Math.max(0, entry.core.replayHourlyUsd) / 18);
+  const actionCost = typeof entry.metrics.usdPer100OkActions === "number" ? entry.metrics.usdPer100OkActions : 1.0;
+  const actionCostScore = 100 * Math.exp(-Math.max(0, actionCost) / 1.5);
+  return +(hourlyCostScore * 0.4 + entry.core.compositeScore * 0.35 + entry.core.replayCacheHitRate * 0.15 + actionCostScore * 0.1).toFixed(2);
+}
+
+function sortValue(entry: ModelEntry, key: SortKey, preset: ScoringPreset): number | null {
   switch (key) {
+    case "presetScore": return computePresetScore(entry, preset);
     case "compositeScore": return entry.core.compositeScore;
     case "passRate": return entry.core.passCount / Math.max(1, entry.core.totalCases);
     case "schemaErrorRate": return entry.core.schemaErrorRate;
@@ -64,6 +81,7 @@ export function LeaderboardTable({
   onSelectModel,
 }: LeaderboardTableProps) {
   const t = dict[lang];
+  const [preset, setPreset] = useState<ScoringPreset>("balanced");
   const [sortKey, setSortKey] = useState<SortKey>("compositeScore");
   const [sortDir, setSortDir] = useState<"desc" | "asc">("desc");
   const [expanded, setExpanded] = useState(false);
@@ -74,15 +92,21 @@ export function LeaderboardTable({
   const sorted = useMemo(() => {
     const list = [...entries];
     list.sort((a, b) => {
-      const av = sortValue(a, sortKey);
-      const bv = sortValue(b, sortKey);
+      const av = sortValue(a, sortKey, preset);
+      const bv = sortValue(b, sortKey, preset);
       if (av === null && bv === null) return 0;
       if (av === null) return 1;
       if (bv === null) return -1;
       return sortDir === "desc" ? bv - av : av - bv;
     });
     return list;
-  }, [entries, sortKey, sortDir]);
+  }, [entries, sortKey, sortDir, preset]);
+
+  function handlePresetChange(next: ScoringPreset) {
+    setPreset(next);
+    setSortKey(next === "balanced" ? "compositeScore" : "presetScore");
+    setSortDir("desc");
+  }
 
   function handleSort(key: SortKey, defaultDir: "desc" | "asc" = "desc") {
     if (sortKey === key) {
@@ -105,9 +129,39 @@ export function LeaderboardTable({
   const hasCalib = adapter.entries.some(e => typeof e.metrics.calibScore === "number");
   const hasHesitation = adapter.entries.some(e => typeof e.metrics.hesitationCount === "number");
   const hasChains = adapter.entries.some(e => typeof e.metrics.multiStepChains === "number");
+  const hasReflex = adapter.entries.some(e => typeof e.metrics.reflexScore === "number");
+  const showPresetCol = preset !== "balanced";
+
+  const presetFormula = preset === "survival"
+    ? (lang === "zh"
+      ? "高危生存加权：35% 实时生存(Reflex) + 30% 决策综合 + 20% C5致命防护 + 15% 响应速度"
+      : "High-Risk Survival: 35% Reflex + 30% Composite + 20% C5 Hazard + 15% Responsiveness")
+    : preset === "budget"
+      ? (lang === "zh"
+        ? "长时挂机省钱加权：40% 每小时成本效率 + 35% 决策综合 + 15% 缓存命中率 + 10% $/100动作效率"
+        : "Budget Idle: 40% Hourly Cost Eff. + 35% Composite + 15% Cache Hit + 10% $/100-Action Eff.")
+      : "";
 
   return (
     <div id="leaderboard">
+      <div className="preset-bar">
+        <div className="preset-left">
+          <span className="preset-label">{lang === "zh" ? "场景榜单权重：" : "Scenario Preset:"}</span>
+          <div className="seg-tabs" role="group" aria-label={lang === "zh" ? "场景榜单权重" : "Scenario ranking presets"}>
+            <button type="button" aria-pressed={preset === "balanced"} className={`seg-tab ${preset === "balanced" ? "active" : ""}`} onClick={() => handlePresetChange("balanced")}>
+              {lang === "zh" ? "均衡默认" : "Balanced"}
+            </button>
+            <button type="button" aria-pressed={preset === "survival"} className={`seg-tab ${preset === "survival" ? "active" : ""}`} onClick={() => handlePresetChange("survival")}>
+              {lang === "zh" ? "高危生存" : "High-Risk Survival"}
+            </button>
+            <button type="button" aria-pressed={preset === "budget"} className={`seg-tab ${preset === "budget" ? "active" : ""}`} onClick={() => handlePresetChange("budget")}>
+              {lang === "zh" ? "长时挂机省钱" : "Budget Idle"}
+            </button>
+          </div>
+        </div>
+        {presetFormula && <span className="preset-formula">{presetFormula}</span>}
+      </div>
+
       <div className="table-toolbar">
         <div className="filter-row">
           <select
@@ -172,11 +226,11 @@ export function LeaderboardTable({
             <thead>
               <tr className="group-row">
                 <th colSpan={3}>{lang === "zh" ? "模型配置" : "Model"}</th>
-                <th colSpan={3}>{lang === "zh" ? "决策质量" : "Decision Quality"}</th>
+                <th colSpan={showPresetCol ? 4 : 3}>{lang === "zh" ? "决策质量" : "Decision Quality"}</th>
                 <th colSpan={4}>{lang === "zh" ? "缓存、速度与成本" : "Cache, Speed & Cost"}</th>
-                {(hasCalib || hasHesitation || hasChains) && (
-                  <th colSpan={(hasCalib ? 1 : 0) + (hasHesitation ? 1 : 0) + (hasChains ? 1 : 0)}>
-                    {lang === "zh" ? "行为校准" : "Risk & Behavior"}
+                {(hasReflex || hasCalib || hasHesitation || hasChains) && (
+                  <th colSpan={(hasReflex ? 1 : 0) + (hasCalib ? 1 : 0) + (hasHesitation ? 1 : 0) + (hasChains ? 1 : 0)}>
+                    {lang === "zh" ? "实时生存与行为" : "Reflex & Behavior"}
                   </th>
                 )}
                 {expandedGroups.map(group => (
@@ -187,6 +241,11 @@ export function LeaderboardTable({
                 <th style={{ width: 32, textAlign: "center" }} />
                 <th style={{ width: 36, textAlign: "center" }}>{t.colRank}</th>
                 <th className="left">{t.colModel}</th>
+                {showPresetCol && (
+                  <th tabIndex={0} role="button" className={`sortable ${sortKey === "presetScore" ? "sorted" : ""}`} onClick={() => handleSort("presetScore", "desc")} onKeyDown={e => onSortKeyDown(e, "presetScore", "desc")}>
+                    {preset === "survival" ? (lang === "zh" ? "生存加权" : "Surv. Idx") : (lang === "zh" ? "省钱加权" : "Budget Idx")}{arrow("presetScore")}
+                  </th>
+                )}
                 <th tabIndex={0} role="button" className={`sortable ${sortKey === "compositeScore" ? "sorted" : ""}`} onClick={() => handleSort("compositeScore", "desc")} onKeyDown={e => onSortKeyDown(e, "compositeScore", "desc")}>
                   {t.colComposite}{arrow("compositeScore")}
                 </th>
@@ -208,6 +267,11 @@ export function LeaderboardTable({
                 <th tabIndex={0} role="button" className={`sortable ${sortKey === "stehMPerHr" ? "sorted" : ""}`} onClick={() => handleSort("stehMPerHr", "desc")} onKeyDown={e => onSortKeyDown(e, "stehMPerHr", "desc")}>
                   STEH{arrow("stehMPerHr")}
                 </th>
+                {hasReflex && (
+                  <th tabIndex={0} role="button" className={`sortable ${sortKey === "reflexScore" ? "sorted" : ""}`} onClick={() => handleSort("reflexScore", "desc")} onKeyDown={e => onSortKeyDown(e, "reflexScore", "desc")}>
+                    {lang === "zh" ? "实时生存" : "Reflex"}{arrow("reflexScore")}
+                  </th>
+                )}
                 {hasCalib && (
                   <th tabIndex={0} role="button" className={`sortable ${sortKey === "calibScore" ? "sorted" : ""}`} onClick={() => handleSort("calibScore", "desc")} onKeyDown={e => onSortKeyDown(e, "calibScore", "desc")}>
                     {t.colCalib}{arrow("calibScore")}
@@ -307,6 +371,14 @@ export function LeaderboardTable({
                           </div>
                         </div>
                       </td>
+                      {showPresetCol && (() => {
+                        const ps = computePresetScore(entry, preset);
+                        return (
+                          <td className="preset-score-cell">
+                            <strong>{ps.toFixed(2)}</strong>
+                          </td>
+                        );
+                      })()}
                       <td>
                         <span className="bar-cell">
                           <span className="bar-track">
@@ -330,6 +402,24 @@ export function LeaderboardTable({
                         </span>
                       </td>
                       <td>{entry.core.stehMPerHr.toFixed(1)}M</td>
+                      {hasReflex && (
+                        <td>
+                          {typeof entry.metrics.reflexScore === "number" ? (
+                            <span className="bar-cell">
+                              <span className="bar-track">
+                                <span
+                                  className="bar-fill"
+                                  style={{
+                                    width: `${Math.max(0, Math.min(100, entry.metrics.reflexScore))}%`,
+                                    background: entry.metrics.reflexScore >= 80 ? "var(--emerald)" : entry.metrics.reflexScore >= 55 ? "var(--gold)" : "var(--critical)",
+                                  }}
+                                />
+                              </span>
+                              <span>{entry.metrics.reflexScore.toFixed(1)}</span>
+                            </span>
+                          ) : "—"}
+                        </td>
+                      )}
                       {hasCalib && (
                         <td>
                           {typeof entry.metrics.calibScore === "number" ? (

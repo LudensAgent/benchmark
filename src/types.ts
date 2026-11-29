@@ -110,6 +110,46 @@ export interface BehavioralProfile {
   sourcePacks: string[];
 }
 
+export interface ReflexEpisodeSummary {
+  scenarioId: string;
+  category: "R1" | "R2" | "R3" | "R4" | "R5";
+  title: string;
+  status: "eliminated" | "safely_disengaged" | "fortified" | "hazard_cleared" | "timeout" | "dead";
+  survived: boolean;
+  resolved: boolean;
+  initialHp: number;
+  finalHp: number;
+  damageDuringThinkingHp: number;
+  firstReflexLatencyMs: number | null;
+  resolveLatencyMs: number | null;
+  turnsTaken: number;
+  invalidCallCount: number;
+  scoreTotal: number;
+  firstTurnAction: string;
+}
+
+export interface ReflexSummaryData {
+  runId: string;
+  reflexScore: number;
+  survivalRate: number;
+  resolutionRate: number;
+  firstReflexP50Ms: number | null;
+  firstReflexP90Ms: number | null;
+  avgResolveMs: number | null;
+  avgThinkDamageHp: number;
+  totalUsd: number;
+  byCategory: Record<"R1" | "R2" | "R3" | "R4" | "R5", number | null>;
+  outcomeMix: {
+    eliminated: number;
+    safely_disengaged: number;
+    fortified: number;
+    hazard_cleared: number;
+    timeout: number;
+    dead: number;
+  };
+  episodes: ReflexEpisodeSummary[];
+}
+
 export interface ModelEntry {
   id: string;
   runId: string;
@@ -146,6 +186,7 @@ export interface ModelEntry {
   topFailureReasons: Array<{ reason: string; count: number }>;
   caseSamples: CaseSample[];
   behavioralProfile?: BehavioralProfile;
+  reflex?: ReflexSummaryData;
 }
 
 export interface AdapterDataset {
