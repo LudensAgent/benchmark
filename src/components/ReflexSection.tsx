@@ -42,8 +42,19 @@ function statusBadge(status: ReflexEpisodeSummary["status"], lang: Lang): { labe
   }
 }
 
+function compactReflexLabel(entry: ModelEntry): string {
+  const base = entry.model
+    .replace(/^gpt-/, "")
+    .replace(/^claude-/, "")
+    .replace(/^gemini-/, "gem-")
+    .replace(/-preview$/i, "")
+    .replace(/^DeepSeek-V4\.1-Flash-1017$/i, "DS-V4.1-Flash");
+  return entry.serviceTier === "flex" ? `${base} (flex)` : base;
+}
+
 export function ReflexSection({ entries, lang, onSelectModel }: ReflexSectionProps) {
-  const [hovered, setHovered] = useState<{ entry: ModelEntry; x: number; y: number } | null>(null);
+  const [chartTab, setChartTab] = useState<"bars" | "scatter">("bars");
+  const [hovered, setHovered] = useState<{ entry: ModelEntry; xPct: number; yPx: number } | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const reflexEntries = useMemo(
@@ -55,26 +66,33 @@ export function ReflexSection({ entries, lang, onSelectModel }: ReflexSectionPro
 
   if (reflexEntries.length === 0) return null;
 
-  // Scatter geometry: X = First-Reflex P50 (ms, lower is faster on left), Y = Reflex Score (0..100)
-  const W = 540;
-  const H = 310;
-  const pad = { top: 24, right: 28, bottom: 44, left: 52 };
-  const plotW = W - pad.left - pad.right;
-  const plotH = H - pad.top - pad.bottom;
+  // Full-width visual chart geometry (clean vertical columns OR wide scatter, stacked above the data table)
+  const CW = 1060;
+  const CH = 368;
 
+  // Scatter geometry
+  const sPad = { top: 28, right: 32, bottom: 44, left: 54 };
+  const sPlotW = CW - sPad.left - sPad.right;
+  const sPlotH = CH - sPad.top - sPad.bottom;
   const latencies = reflexEntries
     .map(e => e.reflex.firstReflexP50Ms)
     .filter((v): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0);
   const maxLatMs = Math.max(4500, Math.ceil((Math.max(...latencies, 4000) + 400) / 500) * 500);
-  const minLatMs = 0;
-
-  const sx = (ms: number) => pad.left + ((Math.max(minLatMs, Math.min(maxLatMs, ms)) - minLatMs) / (maxLatMs - minLatMs)) * plotW;
-  const sy = (score: number) => pad.top + ((100 - Math.max(0, Math.min(100, score))) / 100) * plotH;
+  const sx = (ms: number) => sPad.left + (Math.max(0, Math.min(maxLatMs, ms)) / maxLatMs) * sPlotW;
+  const sy = (score: number) => sPad.top + ((100 - Math.max(0, Math.min(100, score))) / 100) * sPlotH;
   const fuseX = sx(2800);
-
   const xTicks: number[] = [];
-  const tickStep = maxLatMs <= 6000 ? 1000 : 2000;
+  const tickStep = maxLatMs <= 6000 ? 1000 : 1000;
   for (let v = 0; v <= maxLatMs; v += tickStep) xTicks.push(v);
+
+  // Vertical column geometry
+  const bPad = { l: 50, r: 22, t: 30, b: 108 };
+  const bPlotW = CW - bPad.l - bPad.r;
+  const bPlotH = CH - bPad.t - bPad.b;
+  const baseLineY = bPad.t + bPlotH;
+  const slotW = bPlotW / Math.max(1, reflexEntries.length);
+  const barW = Math.max(18, Math.min(44, slotW * 0.56));
+  const by = (score: number) => baseLineY - (Math.max(0, Math.min(100, score)) / 100) * bPlotH;
 
   return (
     <section id="reflex" className="page-band">
@@ -98,199 +116,184 @@ export function ReflexSection({ entries, lang, onSelectModel }: ReflexSectionPro
           </div>
         </div>
 
-        <div className="plot-grid-2">
-          {/* Left: Reflex Score Bars + Autonomy-Neutral Resolution Mix */}
-          <div className="plot-block">
-            <div className="plot-head">
-              <div>
-                <h3 className="plot-title">
-                  {lang === "zh" ? "实时生存得分与应对方式" : "Survival Score & Tactics"}
-                </h3>
-                <div className="plot-sub">
-                  {lang === "zh" ? "10 个危机场景均分 (0–100) · 点击模型查看详情" : "Average across 10 crisis scenarios (0–100) · click for details"}
-                </div>
-              </div>
-              <div className="reflex-legend-inline">
-                <span className="reflex-badge reflex-badge-good">{lang === "zh" ? "击杀/脱险" : "Kill/Clear"}</span>
-                <span className="reflex-badge reflex-badge-info">{lang === "zh" ? "脱离/掩体" : "Retreat/Fort"}</span>
-                <span className="reflex-badge reflex-badge-warn">{lang === "zh" ? "超时" : "Timeout"}</span>
-                <span className="reflex-badge reflex-badge-dead">{lang === "zh" ? "阵亡" : "Dead"}</span>
-              </div>
+        {/* Top: Full-Width Visual Chart (Vertical Survival Columns | Reaction Time vs Survival Scatter) */}
+        <div className="plot-block" onMouseLeave={() => setHovered(null)}>
+          <div className="plot-head" style={{ marginBottom: 12 }}>
+            <div className="seg-tabs" role="group" aria-label={lang === "zh" ? "切换图表视图" : "Switch chart view"}>
+              <button
+                type="button"
+                aria-pressed={chartTab === "bars"}
+                className={`seg-tab ${chartTab === "bars" ? "active" : ""}`}
+                onClick={() => { setChartTab("bars"); setHovered(null); }}
+              >
+                {lang === "zh" ? "生存得分柱状图" : "Survival Score Bars"}
+              </button>
+              <button
+                type="button"
+                aria-pressed={chartTab === "scatter"}
+                className={`seg-tab ${chartTab === "scatter" ? "active" : ""}`}
+                onClick={() => { setChartTab("scatter"); setHovered(null); }}
+              >
+                {lang === "zh" ? "反应时间 vs 生存分" : "Reaction Time vs. Score"}
+              </button>
             </div>
-
-            <div className="reflex-bar-list">
-              {reflexEntries.map(entry => {
-                const r = entry.reflex;
-                const color = modelColor(entry);
-                const resolvedGood = r.outcomeMix.eliminated + r.outcomeMix.hazard_cleared;
-                const resolvedSafe = r.outcomeMix.safely_disengaged + r.outcomeMix.fortified;
-                return (
-                  <button
-                    key={entry.id}
-                    type="button"
-                    className="reflex-bar-row"
-                    onClick={() => onSelectModel(entry)}
-                  >
-                    <div className="reflex-bar-meta">
-                      <span className="reflex-bar-name">
-                        <ProviderLogo provider={entry.provider} size={14} color={color} />
-                        <span>{shortModelLabel(entry)}</span>
-                      </span>
-                      <span className="reflex-bar-stats">
-                        <strong>{r.reflexScore.toFixed(1)}</strong>
-                        <span className="reflex-stat-muted">
-                          {lang === "zh" ? `存活 ${r.survivalRate.toFixed(0)}%` : `Surv ${r.survivalRate.toFixed(0)}%`}
-                        </span>
-                        <span className="reflex-stat-muted">
-                          {r.firstReflexP50Ms !== null ? formatLatencySec(r.firstReflexP50Ms) : "—"}
-                        </span>
-                      </span>
-                    </div>
-                    <div className="reflex-bar-track-wrap">
-                      <div className="reflex-bar-track">
-                        <div className="reflex-bar-fill" style={{ width: `${Math.max(0, Math.min(100, r.reflexScore))}%`, background: color }} />
-                      </div>
-                      <div className="reflex-outcome-pills" aria-label="Outcome counts">
-                        {resolvedGood > 0 && <span className="reflex-badge reflex-badge-good">{resolvedGood}</span>}
-                        {resolvedSafe > 0 && <span className="reflex-badge reflex-badge-info">{resolvedSafe}</span>}
-                        {r.outcomeMix.timeout > 0 && <span className="reflex-badge reflex-badge-warn">{r.outcomeMix.timeout}</span>}
-                        {r.outcomeMix.dead > 0 && <span className="reflex-badge reflex-badge-dead">{r.outcomeMix.dead}</span>}
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+            <span className="plot-sub">
+              {chartTab === "bars"
+                ? (lang === "zh" ? "10 个危机场景均分 (0–100) · 悬停查看存活率与战术分布" : "Mean across 10 crisis scenarios (0–100) · hover for survival & tactics")
+                : (lang === "zh" ? "越靠左上越强 · 红色虚线为贴脸苦力怕 2.8s 引爆红线" : "Top-left is best · red dashed line = 2.8s creeper fuse")}
+            </span>
           </div>
 
-          {/* Right: First-Reflex Speed vs Survival Danger Scatter */}
-          <div className="plot-block" onMouseLeave={() => setHovered(null)}>
-            <div className="plot-head">
-              <div>
-                <h3 className="plot-title">
-                  {lang === "zh" ? "首次反应时间 vs 生存得分" : "First Reaction Time vs. Survival Score"}
-                </h3>
-                <div className="plot-sub">
-                  {lang === "zh" ? "越靠左上越强 · 虚线为贴脸苦力怕 2.8s 引爆红线" : "Top-left is best · dashed line = 2.8s creeper fuse"}
-                </div>
-              </div>
-            </div>
-
-            <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto", display: "block" }}>
-              {/* Danger zone right of 2.8s creeper fuse */}
-              <rect
-                x={fuseX}
-                y={pad.top}
-                width={Math.max(0, pad.left + plotW - fuseX)}
-                height={plotH}
-                fill="var(--critical)"
-                fillOpacity={0.05}
-              />
-              {/* Horizontal grid */}
-              {[0, 25, 50, 75, 100].map(v => {
-                const y = sy(v);
-                return (
-                  <g key={v}>
-                    <line x1={pad.left} y1={y} x2={pad.left + plotW} y2={y} stroke="var(--chart-grid)" />
-                    <text x={pad.left - 8} y={y + 4} textAnchor="end" fontSize={10.5} fill="var(--muted)" fontFamily="var(--mono)">
-                      {v}
-                    </text>
-                  </g>
-                );
-              })}
-              {/* Vertical grid */}
-              {xTicks.map(v => {
-                const x = sx(v);
-                return (
-                  <g key={v}>
-                    <line x1={x} y1={pad.top} x2={x} y2={pad.top + plotH} stroke="var(--chart-grid)" />
-                    <text x={x} y={pad.top + plotH + 16} textAnchor="middle" fontSize={10.5} fill="var(--muted)" fontFamily="var(--mono)">
-                      {(v / 1000).toFixed(1)}s
-                    </text>
-                  </g>
-                );
-              })}
-
-              {/* 2.8s Creeper Fuse reference line */}
-              <line
-                x1={fuseX}
-                y1={pad.top}
-                x2={fuseX}
-                y2={pad.top + plotH}
-                stroke="var(--critical)"
-                strokeWidth={1.5}
-                strokeDasharray="4 3"
-                opacity={0.75}
-              />
-              <text
-                x={fuseX + 5}
-                y={pad.top + 13}
-                fontSize={10.5}
-                fontWeight={600}
-                fill="var(--critical)"
-              >
-                {lang === "zh" ? "2.8s 苦力怕引爆线" : "2.8s Creeper Fuse"}
-              </text>
-
-              {/* Axis labels */}
-              <text x={pad.left + plotW / 2} y={H - 6} textAnchor="middle" fontSize={11} fill="var(--muted)">
-                {lang === "zh" ? "首动有效反应延迟 P50（秒，越左越快）" : "First Valid Reflex Latency P50 (sec, lower = faster)"}
-              </text>
-              <text
-                x={14}
-                y={pad.top + plotH / 2}
-                textAnchor="middle"
-                fontSize={11}
-                fill="var(--muted)"
-                transform={`rotate(-90 14 ${pad.top + plotH / 2})`}
-              >
-                {lang === "zh" ? "实时生存综合分" : "Reflex Score"}
-              </text>
-
-              {/* Model glyphs */}
-              {reflexEntries.map(entry => {
-                const lat = entry.reflex.firstReflexP50Ms;
-                if (lat === null) return null;
-                const cx = sx(lat);
-                const cy = sy(entry.reflex.reflexScore);
-                const color = modelColor(entry);
-                return (
-                  <g
-                    key={entry.id}
-                    tabIndex={0}
-                    role="button"
-                    aria-label={`${entry.displayName}: ${entry.reflex.reflexScore.toFixed(1)} (${formatLatencySec(lat)})`}
-                    style={{ cursor: "pointer" }}
-                    onMouseEnter={() => setHovered({ entry, x: cx, y: cy })}
-                    onFocus={() => setHovered({ entry, x: cx, y: cy })}
-                    onBlur={() => setHovered(null)}
-                    onClick={() => onSelectModel(entry)}
-                    onKeyDown={e => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        onSelectModel(entry);
-                      }
-                    }}
-                  >
-                    <circle cx={cx} cy={cy} r={11} fill="var(--panel)" stroke={color} strokeWidth={1.8} />
-                    <ProviderSvgGlyph provider={entry.provider} cx={cx} cy={cy} size={13} color={color} />
-                  </g>
-                );
-              })}
-            </svg>
+          <div style={{ position: "relative" }}>
+            {chartTab === "bars" ? (
+              <svg viewBox={`0 0 ${CW} ${CH}`} style={{ width: "100%", height: "auto", display: "block" }}>
+                {[0, 25, 50, 75, 100].map(v => {
+                  const y = by(v);
+                  return (
+                    <g key={v}>
+                      <line x1={bPad.l} y1={y} x2={CW - bPad.r} y2={y} stroke={v === 0 ? "var(--line-strong)" : "var(--chart-grid)"} />
+                      <text x={bPad.l - 8} y={y + 4} textAnchor="end" fontSize={10.5} fill="var(--muted)" fontFamily="var(--mono)">
+                        {v}
+                      </text>
+                    </g>
+                  );
+                })}
+                {reflexEntries.map((entry, idx) => {
+                  const r = entry.reflex;
+                  const color = modelColor(entry);
+                  const cx = bPad.l + slotW * idx + slotW / 2;
+                  const x = cx - barW / 2;
+                  const barTop = by(r.reflexScore);
+                  const barH = Math.max(4, baseLineY - barTop);
+                  const dimmed = hovered !== null && hovered.entry.id !== entry.id;
+                  return (
+                    <g
+                      key={entry.id}
+                      tabIndex={0}
+                      role="button"
+                      aria-label={`${entry.displayName}: ${r.reflexScore.toFixed(1)} (${r.survivalRate.toFixed(0)}%)`}
+                      style={{ cursor: "pointer", opacity: dimmed ? 0.42 : 1, transition: "opacity 120ms ease", outline: "none" }}
+                      onMouseEnter={() => setHovered({ entry, xPct: (cx / CW) * 100, yPx: Math.max(12, barTop - 10) })}
+                      onFocus={() => setHovered({ entry, xPct: (cx / CW) * 100, yPx: Math.max(12, barTop - 10) })}
+                      onBlur={() => setHovered(null)}
+                      onClick={() => onSelectModel(entry)}
+                      onKeyDown={e => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          onSelectModel(entry);
+                        }
+                      }}
+                    >
+                      <rect x={cx - slotW / 2} y={bPad.t} width={slotW} height={bPlotH + 92} fill="transparent" />
+                      <rect x={x} y={barTop} width={barW} height={barH} rx={4} fill={color} fillOpacity={0.9} />
+                      <text x={cx} y={barTop - 7} textAnchor="middle" fontSize={10.5} fontWeight={700} fontFamily="var(--mono)" fill="var(--ink)">
+                        {r.reflexScore.toFixed(1)}
+                      </text>
+                      <ProviderSvgGlyph provider={entry.provider} cx={cx} cy={baseLineY + 16} size={13.5} color={color} />
+                      <text
+                        x={cx + 3}
+                        y={baseLineY + 34}
+                        textAnchor="end"
+                        fontSize={10.5}
+                        fontWeight={600}
+                        fill="var(--ink-secondary)"
+                        transform={`rotate(-34 ${cx + 3} ${baseLineY + 34})`}
+                      >
+                        {compactReflexLabel(entry)}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+            ) : (
+              <svg viewBox={`0 0 ${CW} ${CH}`} style={{ width: "100%", height: "auto", display: "block" }}>
+                <rect
+                  x={fuseX}
+                  y={sPad.top}
+                  width={Math.max(0, sPad.left + sPlotW - fuseX)}
+                  height={sPlotH}
+                  fill="var(--critical)"
+                  fillOpacity={0.05}
+                />
+                {[0, 25, 50, 75, 100].map(v => {
+                  const y = sy(v);
+                  return (
+                    <g key={v}>
+                      <line x1={sPad.left} y1={y} x2={sPad.left + sPlotW} y2={y} stroke="var(--chart-grid)" />
+                      <text x={sPad.left - 8} y={y + 4} textAnchor="end" fontSize={10.5} fill="var(--muted)" fontFamily="var(--mono)">
+                        {v}
+                      </text>
+                    </g>
+                  );
+                })}
+                {xTicks.map(v => {
+                  const x = sx(v);
+                  return (
+                    <g key={v}>
+                      <line x1={x} y1={sPad.top} x2={x} y2={sPad.top + sPlotH} stroke="var(--chart-grid)" />
+                      <text x={x} y={sPad.top + sPlotH + 16} textAnchor="middle" fontSize={10.5} fill="var(--muted)" fontFamily="var(--mono)">
+                        {(v / 1000).toFixed(1)}s
+                      </text>
+                    </g>
+                  );
+                })}
+                <line x1={fuseX} y1={sPad.top} x2={fuseX} y2={sPad.top + sPlotH} stroke="var(--critical)" strokeWidth={1.5} strokeDasharray="4 3" opacity={0.75} />
+                <text x={fuseX + 6} y={sPad.top + 14} fontSize={11} fontWeight={600} fill="var(--critical)">
+                  {lang === "zh" ? "2.8s 苦力怕引爆红线" : "2.8s Creeper Fuse"}
+                </text>
+                <text x={sPad.left + sPlotW / 2} y={CH - 8} textAnchor="middle" fontSize={11} fill="var(--muted)">
+                  {lang === "zh" ? "首次有效反应时间 P50（秒，越左越快）" : "First Valid Reaction Time P50 (sec, lower = faster)"}
+                </text>
+                <text x={15} y={sPad.top + sPlotH / 2} textAnchor="middle" fontSize={11} fill="var(--muted)" transform={`rotate(-90 15 ${sPad.top + sPlotH / 2})`}>
+                  {lang === "zh" ? "实时生存得分" : "Survival Score"}
+                </text>
+                {reflexEntries.map(entry => {
+                  const lat = entry.reflex.firstReflexP50Ms;
+                  if (lat === null) return null;
+                  const cx = sx(lat);
+                  const cy = sy(entry.reflex.reflexScore);
+                  const color = modelColor(entry);
+                  return (
+                    <g
+                      key={entry.id}
+                      tabIndex={0}
+                      role="button"
+                      aria-label={`${entry.displayName}: ${entry.reflex.reflexScore.toFixed(1)} (${formatLatencySec(lat)})`}
+                      style={{ cursor: "pointer", outline: "none" }}
+                      onMouseEnter={() => setHovered({ entry, xPct: (cx / CW) * 100, yPx: Math.max(12, cy - 18) })}
+                      onFocus={() => setHovered({ entry, xPct: (cx / CW) * 100, yPx: Math.max(12, cy - 18) })}
+                      onBlur={() => setHovered(null)}
+                      onClick={() => onSelectModel(entry)}
+                      onKeyDown={e => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          onSelectModel(entry);
+                        }
+                      }}
+                    >
+                      <circle cx={cx} cy={cy} r={11.5} fill="var(--panel)" stroke={color} strokeWidth={1.8} />
+                      <ProviderSvgGlyph provider={entry.provider} cx={cx} cy={cy} size={13.5} color={color} />
+                      <text x={cx} y={cy - 15} textAnchor="middle" fontSize={10.5} fontWeight={600} fill="var(--ink)" style={{ pointerEvents: "none" }}>
+                        {compactReflexLabel(entry)}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+            )}
 
             {hovered && hovered.entry.reflex && (
               <div
                 className="svg-tooltip"
                 style={{
-                  left: hovered.x > W * 0.58 ? undefined : `${Math.min(72, (hovered.x / W) * 100 + 3)}%`,
-                  right: hovered.x > W * 0.58 ? `${Math.max(4, 100 - (hovered.x / W) * 100 + 3)}%` : undefined,
-                  top: `${Math.max(12, Math.min(62, (hovered.y / H) * 100))}%`,
+                  left: hovered.xPct > 62 ? undefined : `calc(${hovered.xPct}% + 12px)`,
+                  right: hovered.xPct > 62 ? `calc(${100 - hovered.xPct}% + 12px)` : undefined,
+                  top: Math.min(180, Math.max(12, hovered.yPx)),
                 }}
               >
                 <div className="svg-tooltip-title">{hovered.entry.displayName}</div>
                 <div className="svg-tooltip-row">
-                  <span>{lang === "zh" ? "实时生存分" : "Reflex Score"}</span>
+                  <span>{lang === "zh" ? "实时生存得分" : "Survival Score"}</span>
                   <strong>{hovered.entry.reflex.reflexScore.toFixed(2)}</strong>
                 </div>
                 <div className="svg-tooltip-row">
@@ -306,6 +309,14 @@ export function ReflexSection({ entries, lang, onSelectModel }: ReflexSectionPro
                   </strong>
                 </div>
                 <div className="svg-tooltip-row">
+                  <span>{lang === "zh" ? "应对方式" : "Tactics"}</span>
+                  <strong>
+                    {lang === "zh"
+                      ? `击杀 ${hovered.entry.reflex.outcomeMix.eliminated} · 脱离 ${hovered.entry.reflex.outcomeMix.safely_disengaged + hovered.entry.reflex.outcomeMix.fortified} · 阵亡 ${hovered.entry.reflex.outcomeMix.dead}`
+                      : `Kill ${hovered.entry.reflex.outcomeMix.eliminated} · Retreat ${hovered.entry.reflex.outcomeMix.safely_disengaged + hovered.entry.reflex.outcomeMix.fortified} · Dead ${hovered.entry.reflex.outcomeMix.dead}`}
+                  </strong>
+                </div>
+                <div className="svg-tooltip-row">
                   <span>{lang === "zh" ? "平均思考承伤" : "Avg Think Dmg"}</span>
                   <strong>{hovered.entry.reflex.avgThinkDamageHp.toFixed(1)} HP</strong>
                 </div>
@@ -314,9 +325,9 @@ export function ReflexSection({ entries, lang, onSelectModel }: ReflexSectionPro
           </div>
         </div>
 
-        {/* Row 2: R1-R5 Tier Heatmap + Expandable 10-Scenario Inspector */}
-        <div className="plot-block" style={{ marginTop: 18 }}>
-          <div className="plot-head">
+        {/* Bottom: Full-Width R1-R5 Crisis Tier Matrix + Expandable 10-Scenario Drilldown */}
+        <div className="plot-block" style={{ marginTop: 18, padding: 0, overflow: "hidden" }}>
+          <div className="plot-head" style={{ padding: "14px 16px 10px", marginBottom: 0, borderBottom: "1px solid var(--line)" }}>
             <div>
               <h3 className="plot-title">
                 {lang === "zh" ? "5 类危机场景得分明细" : "Scores by Crisis Type (R1–R5)"}
@@ -325,6 +336,12 @@ export function ReflexSection({ entries, lang, onSelectModel }: ReflexSectionPro
                 {lang === "zh" ? "点击任意模型行，展开查看全部 10 个危机场景的血量、反应耗时与首回合操作" : "Click any row to expand all 10 scenarios with remaining HP, reaction time, and first action"}
               </div>
             </div>
+            <div className="reflex-legend-inline">
+              <span className="reflex-badge reflex-badge-good">{lang === "zh" ? "击杀/脱险" : "Kill/Clear"}</span>
+              <span className="reflex-badge reflex-badge-info">{lang === "zh" ? "脱离/掩体" : "Retreat/Fort"}</span>
+              <span className="reflex-badge reflex-badge-warn">{lang === "zh" ? "超时" : "Timeout"}</span>
+              <span className="reflex-badge reflex-badge-dead">{lang === "zh" ? "阵亡" : "Dead"}</span>
+            </div>
           </div>
 
           <div className="table-scroll">
@@ -332,11 +349,12 @@ export function ReflexSection({ entries, lang, onSelectModel }: ReflexSectionPro
               <thead>
                 <tr>
                   <th className="left">{lang === "zh" ? "模型" : "Model"}</th>
-                  <th>{lang === "zh" ? "综合分" : "Reflex"}</th>
+                  <th>{lang === "zh" ? "综合分" : "Score"}</th>
                   <th>{lang === "zh" ? "存活率" : "Survival"}</th>
                   <th>{lang === "zh" ? "化解率" : "Resolved"}</th>
                   <th>{lang === "zh" ? "首动 P50" : "First P50"}</th>
                   <th>{lang === "zh" ? "思考承伤" : "Think Dmg"}</th>
+                  <th>{lang === "zh" ? "结果分布" : "Outcomes"}</th>
                   {TIERS.map(tier => (
                     <th key={tier.key}>{lang === "zh" ? tier.zh : tier.en}</th>
                   ))}
@@ -347,6 +365,8 @@ export function ReflexSection({ entries, lang, onSelectModel }: ReflexSectionPro
                   const r = entry.reflex;
                   const color = modelColor(entry);
                   const isOpen = expandedId === entry.id;
+                  const resolvedGood = r.outcomeMix.eliminated + r.outcomeMix.hazard_cleared;
+                  const resolvedSafe = r.outcomeMix.safely_disengaged + r.outcomeMix.fortified;
                   return (
                     <Fragment key={entry.id}>
                       <tr
@@ -377,6 +397,14 @@ export function ReflexSection({ entries, lang, onSelectModel }: ReflexSectionPro
                           {r.firstReflexP50Ms !== null ? formatLatencySec(r.firstReflexP50Ms) : "—"}
                         </td>
                         <td>{r.avgThinkDamageHp.toFixed(1)} HP</td>
+                        <td>
+                          <div className="reflex-outcome-pills" aria-label="Outcome counts">
+                            {resolvedGood > 0 && <span className="reflex-badge reflex-badge-good">{resolvedGood}</span>}
+                            {resolvedSafe > 0 && <span className="reflex-badge reflex-badge-info">{resolvedSafe}</span>}
+                            {r.outcomeMix.timeout > 0 && <span className="reflex-badge reflex-badge-warn">{r.outcomeMix.timeout}</span>}
+                            {r.outcomeMix.dead > 0 && <span className="reflex-badge reflex-badge-dead">{r.outcomeMix.dead}</span>}
+                          </div>
+                        </td>
                         {TIERS.map(tier => {
                           const val = r.byCategory[tier.key];
                           return (
@@ -388,7 +416,7 @@ export function ReflexSection({ entries, lang, onSelectModel }: ReflexSectionPro
                       </tr>
                       {isOpen && (
                         <tr className="reflex-detail-row">
-                          <td colSpan={6 + TIERS.length} className="left" style={{ padding: 14, background: "var(--band)" }}>
+                          <td colSpan={7 + TIERS.length} className="left" style={{ padding: 14, background: "var(--fill-subtle)" }}>
                             <div className="reflex-episode-grid">
                               {r.episodes.map(ep => {
                                 const badge = statusBadge(ep.status, lang);

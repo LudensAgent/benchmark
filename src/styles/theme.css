@@ -453,6 +453,7 @@ button, input, select { font: inherit; color: inherit; }
   padding: 2px;
   border-radius: 6px;
   gap: 2px;
+  flex-wrap: wrap;
 }
 .seg-tab {
   border: none;

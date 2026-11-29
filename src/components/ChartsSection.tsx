@@ -141,9 +141,19 @@ function placeScatterLabels(
   return placements;
 }
 
+type EconMetricKey =
+  | "hourlyUsd"
+  | "latencyP90"
+  | "cacheHit"
+  | "usdPer100"
+  | "stepsPerMin"
+  | "reasoningShare"
+  | "tokenRatio";
+
 export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsSectionProps) {
   const t = dict[lang];
   const [latencyMetric, setLatencyMetric] = useState<"p90" | "p50">("p90");
+  const [econMetric, setEconMetric] = useState<EconMetricKey>("hourlyUsd");
   const [hover, setHover] = useState<HoverState | null>(null);
 
   const W = 580;
@@ -184,7 +194,7 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
 
   if (entries.length === 0) {
     return (
-      <section className="page-band alt" id="charts">
+      <section className="page-band" id="charts">
         <div className="container" style={{ textAlign: "center", color: "var(--muted)", padding: "48px 28px" }}>
           {t.noMatchingModels}
         </div>
@@ -192,9 +202,99 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
     );
   }
 
-  const maxHourlyUsd = Math.max(...entries.map(e => e.core.replayHourlyMaxUsd), 1);
-  const maxLatencyMs = Math.max(...entries.map(e => e.core.latencyP90Ms), 4000);
-  const maxSteh = Math.max(...entries.map(e => e.core.stehMPerHr), 10);
+  const econTabs: ReadonlyArray<{
+    key: EconMetricKey;
+    zh: string;
+    en: string;
+    subZh: string;
+    subEn: string;
+    lowerIsBetter: boolean;
+    unitSuffix: string;
+    fixedMax?: number;
+    getValue: (e: ModelEntry) => number | null;
+    formatBar: (v: number) => string;
+  }> = [
+    {
+      key: "hourlyUsd",
+      zh: "每小时花费",
+      en: "Hourly Cost",
+      subZh: "连续运行实测小时花费（$/h，越低越省）",
+      subEn: "Measured hourly cost during continuous play ($/hr, lower is cheaper)",
+      lowerIsBetter: true,
+      unitSuffix: "$/h",
+      getValue: e => e.core.replayHourlyUsd,
+      formatBar: v => `$${v.toFixed(v < 10 ? 2 : 1)}`,
+    },
+    {
+      key: "latencyP90",
+      zh: "响应延迟",
+      en: "Latency",
+      subZh: "浅色为 P90 尾延迟，实色为 P50 中位延迟（秒，越短越快）",
+      subEn: "Light bar = P90 tail latency, solid inner bar = P50 median (sec, lower is faster)",
+      lowerIsBetter: true,
+      unitSuffix: "s",
+      getValue: e => +(e.core.latencyP90Ms / 1000).toFixed(2),
+      formatBar: v => `${v.toFixed(1)}s`,
+    },
+    {
+      key: "cacheHit",
+      zh: "Prompt 缓存",
+      en: "Cache Hit",
+      subZh: "连续运行 Prompt 缓存命中率（%，越高越省钱）",
+      subEn: "Steady-state prompt cache hit rate (%, higher saves more)",
+      lowerIsBetter: false,
+      unitSuffix: "%",
+      fixedMax: 100,
+      getValue: e => e.core.replayCacheHitRate,
+      formatBar: v => `${v.toFixed(1)}%`,
+    },
+    {
+      key: "usdPer100",
+      zh: "每 100 动作花费",
+      en: "$ / 100 Actions",
+      subZh: "完成 100 次有效游戏动作的平均花费（$，越低越省）",
+      subEn: "Average cost per 100 valid gameplay actions ($, lower is cheaper)",
+      lowerIsBetter: true,
+      unitSuffix: "$",
+      getValue: e => (typeof e.metrics.usdPer100OkActions === "number" ? e.metrics.usdPer100OkActions : null),
+      formatBar: v => `$${v.toFixed(2)}`,
+    },
+    {
+      key: "stepsPerMin",
+      zh: "操作步速",
+      en: "Action Speed",
+      subZh: "每分钟发出的有效动作步数（步/分，越高越流畅）",
+      subEn: "Valid action steps executed per minute (steps/min, higher is snappier)",
+      lowerIsBetter: false,
+      unitSuffix: "/m",
+      getValue: e => (typeof e.metrics.actionStepsPerMin === "number" ? e.metrics.actionStepsPerMin : null),
+      formatBar: v => `${v.toFixed(1)}`,
+    },
+    {
+      key: "reasoningShare",
+      zh: "思考占比",
+      en: "Thinking Share",
+      subZh: "思考 Token 占总输出比例（%，越低越精炼；斜纹为 API 未单独披露）",
+      subEn: "Thinking tokens as % of output (lower is leaner; hatched = not reported by API)",
+      lowerIsBetter: true,
+      unitSuffix: "%",
+      fixedMax: 100,
+      getValue: e => (typeof e.metrics.reasoningSharePct === "number" ? e.metrics.reasoningSharePct : null),
+      formatBar: v => `${v.toFixed(0)}%`,
+    },
+    {
+      key: "tokenRatio",
+      zh: "Token 消耗倍数",
+      en: "Token Ratio",
+      subZh: "相同 60 帧画面下的相对输入 Token 倍数（1.00× 为最省）",
+      subEn: "Relative input token count on the same 60 screens (1.00× is leanest)",
+      lowerIsBetter: true,
+      unitSuffix: "×",
+      getValue: e => (typeof e.metrics.promptTokenRatio === "number" ? e.metrics.promptTokenRatio : null),
+      formatBar: v => `${v.toFixed(2)}×`,
+    },
+  ];
+  const activeEcon = econTabs.find(tab => tab.key === econMetric) ?? econTabs[0]!;
 
   return (
     <>
@@ -398,7 +498,7 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
         </div>
       </section>
 
-      {/* Economics, Speed & Efficiency Bar Gallery */}
+      {/* Economics, Speed & Efficiency — AA-Style Full-Width Vertical Column Chart */}
       <section className="page-band" id="economics">
         <div className="container">
           <div className="sec-head">
@@ -406,247 +506,239 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
               <h2 className="sec-title">{lang === "zh" ? "运行花费、缓存与效率" : "Operating Cost, Caching & Efficiency"}</h2>
               <p className="sec-desc">
                 {lang === "zh"
-                  ? "上排为连续运行实测的小时花费、延迟与 Prompt 缓存命中率；下排为相同 60 帧游戏画面下的单百动作花费、思考开销与输入 Token 消耗。"
-                  : "Top row: measured hourly cost, latency, and prompt-cache hit rate during continuous play. Bottom row: cost per 100 actions, thinking share, and input token usage on the same 60 turns."}
+                  ? "切换下方指标标签查看各模型纵向柱状对比；悬停任意柱子查看详细关联数据，点击打开模型档案。"
+                  : "Switch metric tabs below for a clean vertical comparison across all models; hover any bar for full metrics or click to inspect."}
               </p>
             </div>
           </div>
 
-          <div className="plot-grid-3">
-            {/* Bar Card 1: Hourly Cost (Sorted cheapest first) */}
-            <div className="plot-block">
-              <div className="plot-head">
-                <h3 className="plot-title">{lang === "zh" ? "每小时运行花费（$/h）" : "Hourly Running Cost ($/hr)"}</h3>
-                <span className="plot-sub">{lang === "zh" ? "越低越省" : "Lower is cheaper"}</span>
+          <div className="plot-block" style={{ padding: "16px 18px 14px" }}>
+            <div className="plot-head" style={{ marginBottom: 12 }}>
+              <div className="seg-tabs econ-tabs" role="group" aria-label={lang === "zh" ? "效率指标切换" : "Efficiency metrics"}>
+                {econTabs.map(tab => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    aria-pressed={econMetric === tab.key}
+                    className={`seg-tab ${econMetric === tab.key ? "active" : ""}`}
+                    onClick={() => setEconMetric(tab.key)}
+                  >
+                    {lang === "zh" ? tab.zh : tab.en}
+                  </button>
+                ))}
               </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                {[...entries].sort((a, b) => a.core.replayHourlyUsd - b.core.replayHourlyUsd).map(entry => {
-                  const color = modelColor(entry);
-                  const wPct = Math.max(4, (Math.log10(entry.core.replayHourlyUsd + 1) / Math.log10(maxHourlyUsd + 1)) * 100);
-                  return (
-                    <div key={entry.id} tabIndex={0} role="button" onClick={() => onSelectModel(entry)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelectModel(entry); } }} style={{ cursor: "pointer" }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 4 }}>
-                        <span style={{ fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 6 }}>
-                          <ProviderLogo provider={entry.provider} size={14} color={color} />
-                          {shortModelLabel(entry)}
-                        </span>
-                        <span style={{ fontFamily: "var(--mono)" }}>
-                          <strong>${entry.core.replayHourlyUsd.toFixed(2)}</strong>
-                          <span style={{ color: "var(--muted)", fontSize: 11 }}> (${entry.core.replayHourlyMinUsd.toFixed(1)}–{entry.core.replayHourlyMaxUsd.toFixed(1)})</span>
-                        </span>
-                      </div>
-                      <div style={{ height: 8, background: "var(--fill)", borderRadius: 4, overflow: "hidden" }}>
-                        <div style={{ width: `${wPct}%`, height: "100%", background: color, borderRadius: 4 }} />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+              <span className="plot-sub">{lang === "zh" ? activeEcon.subZh : activeEcon.subEn}</span>
             </div>
 
-            {/* Bar Card 2: Latency P50 & P90 (Sorted fastest P90 first) */}
-            <div className="plot-block">
-              <div className="plot-head">
-                <h3 className="plot-title">{lang === "zh" ? "响应延迟 (P50 / P90)" : "Response Latency (P50 / P90)"}</h3>
-                <span className="plot-sub">{lang === "zh" ? "越短越快" : "Lower is faster"}</span>
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 11 }}>
-                {[...entries].sort((a, b) => a.core.latencyP90Ms - b.core.latencyP90Ms).map(entry => {
-                  const color = modelColor(entry);
-                  return (
-                    <div key={entry.id} tabIndex={0} role="button" onClick={() => onSelectModel(entry)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelectModel(entry); } }} style={{ cursor: "pointer" }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 4 }}>
-                        <span style={{ fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 6 }}>
-                          <ProviderLogo provider={entry.provider} size={14} color={color} />
-                          {shortModelLabel(entry)}
-                        </span>
-                        <span style={{ fontFamily: "var(--mono)" }}>
-                          <strong>{formatLatencySec(entry.core.latencyP50Ms)}</strong>
-                          <span style={{ color: "var(--muted)" }}> / {formatLatencySec(entry.core.latencyP90Ms)}</span>
-                        </span>
-                      </div>
-                      <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-                        <div style={{ height: 6, background: "var(--fill)", borderRadius: 3, overflow: "hidden" }}>
-                          <div style={{ width: `${(entry.core.latencyP50Ms / maxLatencyMs) * 100}%`, height: "100%", background: color, borderRadius: 3 }} />
-                        </div>
-                        <div style={{ height: 5, background: "var(--fill)", borderRadius: 3, overflow: "hidden" }}>
-                          <div style={{ width: `${(entry.core.latencyP90Ms / maxLatencyMs) * 100}%`, height: "100%", background: color, opacity: 0.38, borderRadius: 3 }} />
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+            {(() => {
+              const sorted = [...entries].sort((a, b) => {
+                const av = activeEcon.getValue(a);
+                const bv = activeEcon.getValue(b);
+                if (av === null && bv === null) return a.displayName.localeCompare(b.displayName);
+                if (av === null) return 1;
+                if (bv === null) return -1;
+                return activeEcon.lowerIsBetter ? av - bv : bv - av;
+              });
+              const numericVals = sorted.map(e => activeEcon.getValue(e)).filter((v): v is number => v !== null && Number.isFinite(v));
+              const rawMax = numericVals.length ? Math.max(...numericVals) : 1;
+              const yMax = activeEcon.fixedMax ?? Math.max(1, +(rawMax * 1.15).toPrecision(2));
+              const yTicks = linearTicks(0, yMax, 4);
 
-            {/* Bar Card 3: Cache Hit & STEH */}
-            <div className="plot-block">
-              <div className="plot-head">
-                <h3 className="plot-title">{lang === "zh" ? "Prompt 缓存命中率 & STEH" : "Prompt Cache Hit & STEH"}</h3>
-                <span className="plot-sub">{lang === "zh" ? "含每轮新增缓存写入" : "With cache write/turn"}</span>
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 11 }}>
-                {[...entries].sort((a, b) => b.core.replayCacheHitRate - a.core.replayCacheHitRate).map(entry => {
-                  const color = modelColor(entry);
-                  return (
-                    <div key={entry.id} tabIndex={0} role="button" onClick={() => onSelectModel(entry)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelectModel(entry); } }} style={{ cursor: "pointer" }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 4 }}>
-                        <span style={{ fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 6 }}>
-                          <ProviderLogo provider={entry.provider} size={14} color={color} />
-                          {shortModelLabel(entry)}
-                        </span>
-                        <span style={{ fontFamily: "var(--mono)" }}>
-                          <strong>{entry.core.replayCacheHitRate.toFixed(1)}%</strong>
-                          <span style={{ color: "var(--muted)", fontSize: 11 }}> · {entry.core.steadyWriteK.toFixed(1)}k wr · {entry.core.stehMPerHr.toFixed(1)}M/h</span>
-                        </span>
-                      </div>
-                      <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-                        <div style={{ height: 6, background: "var(--fill)", borderRadius: 3, overflow: "hidden" }}>
-                          <div style={{ width: `${entry.core.replayCacheHitRate}%`, height: "100%", background: color, borderRadius: 3 }} />
-                        </div>
-                        <div style={{ height: 5, background: "var(--fill)", borderRadius: 3, overflow: "hidden" }}>
-                          <div style={{ width: `${(entry.core.stehMPerHr / maxSteh) * 100}%`, height: "100%", background: "var(--sky)", opacity: 0.6, borderRadius: 3 }} />
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
+              const CW = 1060;
+              const CH = 376;
+              const cPad = { l: 54, r: 22, t: 30, b: 108 };
+              const cPlotW = CW - cPad.l - cPad.r;
+              const cPlotH = CH - cPad.t - cPad.b;
+              const baseLineY = cPad.t + cPlotH;
+              const slotW = cPlotW / Math.max(1, sorted.length);
+              const barW = Math.max(18, Math.min(44, slotW * 0.56));
+              const yOf = (v: number) => baseLineY - (Math.max(0, Math.min(yMax, v)) / Math.max(0.001, yMax)) * cPlotH;
 
-          {/* Row 2: Zero-cost LLM-under-Game-Adapter Gameplay Efficiency */}
-          {entries.some(e => typeof e.metrics.usdPer100OkActions === "number") && (() => {
-            const actionEntries = entries.filter(e => typeof e.metrics.usdPer100OkActions === "number");
-            const maxUsd100 = Math.max(...actionEntries.map(e => Number(e.metrics.usdPer100OkActions ?? 0)), 1);
-            const maxStepsMin = Math.max(...actionEntries.map(e => Number(e.metrics.actionStepsPerMin ?? 0)), 1);
-            const reasoningSorted = [...entries].sort((a, b) => {
-              const av = typeof a.metrics.reasoningSharePct === "number" ? a.metrics.reasoningSharePct : Number.POSITIVE_INFINITY;
-              const bv = typeof b.metrics.reasoningSharePct === "number" ? b.metrics.reasoningSharePct : Number.POSITIVE_INFINITY;
-              return av - bv;
-            });
-            const tokEntries = entries.filter(e => typeof e.metrics.promptTokenRatio === "number");
-            const maxTokRatio = Math.max(...tokEntries.map(e => Number(e.metrics.promptTokenRatio ?? 1)), 1.5);
-            return (
-              <div className="plot-grid-3" style={{ marginTop: 16 }}>
-                {/* Bar Card 4: Cost per 100 Valid Actions & Action Steps/Min */}
-                <div className="plot-block">
-                  <div className="plot-head">
-                    <h3 className="plot-title">{lang === "zh" ? "每 100 次动作花费 & 速度" : "Cost / 100 Actions & Speed"}</h3>
-                    <span className="plot-sub">{lang === "zh" ? "按单百动作花费排序" : "Cheapest per 100 actions"}</span>
-                  </div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 11 }}>
-                    {[...actionEntries].sort((a, b) => Number(a.metrics.usdPer100OkActions) - Number(b.metrics.usdPer100OkActions)).map(entry => {
-                      const color = modelColor(entry);
-                      const usd100 = Number(entry.metrics.usdPer100OkActions ?? 0);
-                      const stepsMin = Number(entry.metrics.actionStepsPerMin ?? 0);
-                      const wCost = Math.max(4, (Math.log10(usd100 + 1) / Math.log10(maxUsd100 + 1)) * 100);
-                      const wSpeed = Math.max(4, (stepsMin / maxStepsMin) * 100);
+              return (
+                <div style={{ position: "relative" }}>
+                  <svg viewBox={`0 0 ${CW} ${CH}`} style={{ width: "100%", height: "auto", display: "block" }}>
+                    <defs>
+                      <pattern id="econ-na-hatch" width={6} height={6} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                        <line x1={0} y1={0} x2={0} y2={6} stroke="var(--line-strong)" strokeWidth={1.6} />
+                      </pattern>
+                    </defs>
+
+                    {yTicks.map(v => {
+                      const y = yOf(v);
+                      const label = activeEcon.key === "hourlyUsd" || activeEcon.key === "usdPer100"
+                        ? `$${v % 1 === 0 ? v.toFixed(0) : v.toFixed(1)}`
+                        : activeEcon.key === "latencyP90"
+                          ? `${v.toFixed(1)}s`
+                          : activeEcon.key === "cacheHit" || activeEcon.key === "reasoningShare"
+                            ? `${v.toFixed(0)}%`
+                            : activeEcon.key === "tokenRatio"
+                              ? `${v.toFixed(1)}×`
+                              : `${v.toFixed(0)}`;
                       return (
-                        <div key={entry.id} tabIndex={0} role="button" onClick={() => onSelectModel(entry)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelectModel(entry); } }} style={{ cursor: "pointer" }}>
-                          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 4 }}>
-                            <span style={{ fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 6 }}>
-                              <ProviderLogo provider={entry.provider} size={14} color={color} />
-                              {shortModelLabel(entry)}
-                            </span>
-                            <span style={{ fontFamily: "var(--mono)" }}>
-                              <strong>${usd100.toFixed(2)}</strong>
-                              <span style={{ color: "var(--muted)", fontSize: 11 }}> · {stepsMin.toFixed(1)}/min</span>
-                            </span>
-                          </div>
-                          <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-                            <div style={{ height: 6, background: "var(--fill)", borderRadius: 3, overflow: "hidden" }}>
-                              <div style={{ width: `${wCost}%`, height: "100%", background: color, borderRadius: 3 }} />
-                            </div>
-                            <div style={{ height: 5, background: "var(--fill)", borderRadius: 3, overflow: "hidden" }}>
-                              <div style={{ width: `${wSpeed}%`, height: "100%", background: "var(--positive)", opacity: 0.55, borderRadius: 3 }} />
-                            </div>
-                          </div>
-                        </div>
+                        <g key={v}>
+                          <line x1={cPad.l} y1={y} x2={CW - cPad.r} y2={y} stroke={v === 0 ? "var(--line-strong)" : "var(--chart-grid)"} />
+                          <text x={cPad.l - 8} y={y + 4} textAnchor="end" fontSize={10.5} fill="var(--muted)" fontFamily="var(--mono)">
+                            {label}
+                          </text>
+                        </g>
                       );
                     })}
-                  </div>
-                </div>
 
-                {/* Bar Card 5: Reasoning Token Overhead (Thinking Share) */}
-                <div className="plot-block">
-                  <div className="plot-head">
-                    <h3 className="plot-title">{lang === "zh" ? "思考输出占比" : "Thinking Token Share"}</h3>
-                    <span className="plot-sub">{lang === "zh" ? "思考 Token / 总输出，越低越精炼" : "Thinking / output · lower is leaner"}</span>
-                  </div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 11 }}>
-                    {reasoningSorted.map(entry => {
+                    {sorted.map((entry, idx) => {
+                      const val = activeEcon.getValue(entry);
                       const color = modelColor(entry);
-                      const hasShare = typeof entry.metrics.reasoningSharePct === "number";
-                      const pct = hasShare ? Number(entry.metrics.reasoningSharePct) : null;
-                      const spt = Number(entry.metrics.stepsPerTurn ?? 0);
+                      const cx = cPad.l + slotW * idx + slotW / 2;
+                      const x = cx - barW / 2;
+                      const isHovered = hover?.plotId === "econ" && hover.entry.id === entry.id;
+                      const dimmed = hover?.plotId === "econ" && hover.entry.id !== entry.id;
+                      const barTop = val !== null ? yOf(val) : baseLineY - 26;
+                      const barH = Math.max(val !== null ? 4 : 26, baseLineY - barTop);
+                      const p50Top = activeEcon.key === "latencyP90" ? yOf(entry.core.latencyP50Ms / 1000) : null;
+                      const p50H = p50Top !== null ? Math.max(3, baseLineY - p50Top) : 0;
+
                       return (
-                        <div key={entry.id} tabIndex={0} role="button" onClick={() => onSelectModel(entry)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelectModel(entry); } }} style={{ cursor: "pointer", opacity: hasShare ? 1 : 0.68 }}>
-                          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 4 }}>
-                            <span style={{ fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 6 }}>
-                              <ProviderLogo provider={entry.provider} size={14} color={color} />
-                              {shortModelLabel(entry)}
-                            </span>
-                            <span style={{ fontFamily: "var(--mono)" }}>
-                              {pct !== null ? (
-                                <>
-                                  <strong>{pct.toFixed(1)}%</strong>
-                                  <span style={{ color: "var(--muted)", fontSize: 11 }}> · {spt.toFixed(2)} {lang === "zh" ? "步/轮" : "st/t"}</span>
-                                </>
-                              ) : (
-                                <span style={{ color: "var(--muted)", fontSize: 11 }}>
-                                  {lang === "zh" ? "API 未单独披露" : "Not reported by API"}
-                                </span>
+                        <g
+                          key={entry.id}
+                          tabIndex={0}
+                          role="button"
+                          aria-label={`${entry.displayName}: ${val !== null ? activeEcon.formatBar(val) : (lang === "zh" ? "API 未披露" : "N/A")}`}
+                          style={{ cursor: "pointer", opacity: dimmed ? 0.42 : 1, transition: "opacity 120ms ease", outline: "none" }}
+                          onMouseEnter={() => setHover({ plotId: "econ", entry, xPct: (cx / CW) * 100, yPx: Math.max(12, barTop - 10) })}
+                          onMouseLeave={() => setHover(null)}
+                          onFocus={() => setHover({ plotId: "econ", entry, xPct: (cx / CW) * 100, yPx: Math.max(12, barTop - 10) })}
+                          onBlur={() => setHover(null)}
+                          onClick={() => onSelectModel(entry)}
+                          onKeyDown={e => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              onSelectModel(entry);
+                            }
+                          }}
+                        >
+                          {/* Full column hit target */}
+                          <rect x={cx - slotW / 2} y={cPad.t} width={slotW} height={cPlotH + 92} fill="transparent" />
+
+                          {val !== null ? (
+                            <>
+                              <rect
+                                x={x}
+                                y={barTop}
+                                width={barW}
+                                height={barH}
+                                rx={4}
+                                fill={color}
+                                fillOpacity={activeEcon.key === "latencyP90" ? 0.32 : (isHovered ? 1 : 0.88)}
+                              />
+                              {p50Top !== null && (
+                                <rect
+                                  x={x}
+                                  y={p50Top}
+                                  width={barW}
+                                  height={p50H}
+                                  rx={4}
+                                  fill={color}
+                                  fillOpacity={isHovered ? 1 : 0.92}
+                                />
                               )}
-                            </span>
-                          </div>
-                          <div style={{ height: 8, background: "var(--fill)", borderRadius: 4, overflow: "hidden" }}>
-                            {pct !== null ? (
-                              <div style={{ width: `${Math.max(2, pct)}%`, height: "100%", background: color, borderRadius: 4 }} />
-                            ) : (
-                              <div style={{ width: "100%", height: "100%", background: "repeating-linear-gradient(90deg, var(--line) 0 4px, transparent 4px 8px)" }} />
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
+                              <text
+                                x={cx}
+                                y={barTop - 7}
+                                textAnchor="middle"
+                                fontSize={10.5}
+                                fontWeight={700}
+                                fontFamily="var(--mono)"
+                                fill="var(--ink)"
+                              >
+                                {activeEcon.formatBar(val)}
+                              </text>
+                            </>
+                          ) : (
+                            <>
+                              <rect
+                                x={x}
+                                y={barTop}
+                                width={barW}
+                                height={barH}
+                                rx={4}
+                                fill="url(#econ-na-hatch)"
+                                stroke="var(--line-strong)"
+                                strokeDasharray="3 2"
+                              />
+                              <text
+                                x={cx}
+                                y={barTop - 7}
+                                textAnchor="middle"
+                                fontSize={10}
+                                fontFamily="var(--mono)"
+                                fill="var(--muted)"
+                              >
+                                {lang === "zh" ? "未披露" : "N/A"}
+                              </text>
+                            </>
+                          )}
 
-                {/* Bar Card 6: Same-Prompt Tokenizer Expansion */}
-                <div className="plot-block">
-                  <div className="plot-head">
-                    <h3 className="plot-title">{lang === "zh" ? "相同画面 Token 消耗倍数" : "Input Token Efficiency"}</h3>
-                    <span className="plot-sub">{lang === "zh" ? "同一批 60 帧画面，越低越省" : "Same 60 screens · lower is better"}</span>
-                  </div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 11 }}>
-                    {[...tokEntries].sort((a, b) => Number(a.metrics.promptTokenRatio) - Number(b.metrics.promptTokenRatio)).map(entry => {
-                      const color = modelColor(entry);
-                      const ratio = Number(entry.metrics.promptTokenRatio ?? 1);
-                      const avgK = Number(entry.metrics.avgPromptInputK ?? 0);
-                      return (
-                        <div key={entry.id} tabIndex={0} role="button" onClick={() => onSelectModel(entry)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelectModel(entry); } }} style={{ cursor: "pointer" }}>
-                          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 4 }}>
-                            <span style={{ fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 6 }}>
-                              <ProviderLogo provider={entry.provider} size={14} color={color} />
-                              {shortModelLabel(entry)}
-                            </span>
-                            <span style={{ fontFamily: "var(--mono)" }}>
-                              <strong>{ratio.toFixed(2)}×</strong>
-                              <span style={{ color: "var(--muted)", fontSize: 11 }}> ({avgK.toFixed(1)}k)</span>
-                            </span>
-                          </div>
-                          <div style={{ height: 8, background: "var(--fill)", borderRadius: 4, overflow: "hidden" }}>
-                            <div style={{ width: `${Math.max(8, (ratio / maxTokRatio) * 100)}%`, height: "100%", background: color, borderRadius: 4 }} />
-                          </div>
-                        </div>
+                          {/* Provider logo + angled model label cleanly beneath baseline */}
+                          <ProviderSvgGlyph provider={entry.provider} cx={cx} cy={baseLineY + 16} size={13.5} color={color} />
+                          <text
+                            x={cx + 3}
+                            y={baseLineY + 34}
+                            textAnchor="end"
+                            fontSize={10.5}
+                            fontWeight={600}
+                            fill="var(--ink-secondary)"
+                            transform={`rotate(-34 ${cx + 3} ${baseLineY + 34})`}
+                          >
+                            {compactChartLabel(entry)}
+                          </text>
+                        </g>
                       );
                     })}
-                  </div>
+                  </svg>
+
+                  {hover?.plotId === "econ" && (
+                    <div
+                      className="svg-tooltip"
+                      style={{
+                        left: hover.xPct > 62 ? undefined : `calc(${hover.xPct}% + 12px)`,
+                        right: hover.xPct > 62 ? `calc(${100 - hover.xPct}% + 12px)` : undefined,
+                        top: Math.min(180, Math.max(12, hover.yPx)),
+                      }}
+                    >
+                      <div className="svg-tooltip-title">{hover.entry.displayName}</div>
+                      <div className="svg-tooltip-row">
+                        <span>{lang === "zh" ? "每小时花费" : "Hourly Cost"}</span>
+                        <strong>${hover.entry.core.replayHourlyUsd.toFixed(2)}/h (${hover.entry.core.replayHourlyMinUsd.toFixed(1)}–{hover.entry.core.replayHourlyMaxUsd.toFixed(1)})</strong>
+                      </div>
+                      <div className="svg-tooltip-row">
+                        <span>{lang === "zh" ? "延迟 P50 / P90" : "P50 / P90"}</span>
+                        <strong>{formatLatencySec(hover.entry.core.latencyP50Ms)} / {formatLatencySec(hover.entry.core.latencyP90Ms)}</strong>
+                      </div>
+                      <div className="svg-tooltip-row">
+                        <span>{lang === "zh" ? "缓存命中 / STEH" : "Cache / STEH"}</span>
+                        <strong>{hover.entry.core.replayCacheHitRate.toFixed(1)}% · {hover.entry.core.stehMPerHr.toFixed(1)}M/h</strong>
+                      </div>
+                      <div className="svg-tooltip-row">
+                        <span>{lang === "zh" ? "单百动作 / 步速" : "$/100 Act · Speed"}</span>
+                        <strong>
+                          {formatMetric(hover.entry.metrics.usdPer100OkActions, "usd")} · {formatMetric(hover.entry.metrics.actionStepsPerMin, "score")}/min
+                        </strong>
+                      </div>
+                      <div className="svg-tooltip-row">
+                        <span>{lang === "zh" ? "思考占比 / Token 倍数" : "Thinking / Token"}</span>
+                        <strong>
+                          {typeof hover.entry.metrics.reasoningSharePct === "number"
+                            ? `${hover.entry.metrics.reasoningSharePct.toFixed(1)}%`
+                            : (lang === "zh" ? "API 未披露" : "Not reported")}
+                          {" · "}
+                          {formatMetric(hover.entry.metrics.promptTokenRatio, "mult")}
+                        </strong>
+                      </div>
+                    </div>
+                  )}
                 </div>
-              </div>
-            );
-          })()}
+              );
+            })()}
+          </div>
         </div>
       </section>
 
@@ -665,29 +757,30 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
               </div>
             </div>
 
-            <div className="plot-grid-2">
+            <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
               <div className="plot-block">
                 <div className="plot-head">
                   <h3 className="plot-title">{lang === "zh" ? "行动力 × 避险能力" : "Action vs. Safety"}</h3>
-                  <span className="plot-sub">{lang === "zh" ? "右上角最理想" : "Top-right is ideal"}</span>
+                  <span className="plot-sub">{lang === "zh" ? "右上角最理想 · 点击图标查看模型详情" : "Top-right is ideal · click any icon for details"}</span>
                 </div>
                 {(() => {
-                  const QH = 410;
-                  const qPad = { l: 50, r: 24, t: 36, b: 44 };
-                  const qPlotW = W - qPad.l - qPad.r;
+                  const QW = 1040;
+                  const QH = 330;
+                  const qPad = { l: 54, r: 28, t: 34, b: 44 };
+                  const qPlotW = QW - qPad.l - qPad.r;
                   const qPlotH = QH - qPad.t - qPad.b;
                   const valid = entries.filter(e => typeof e.metrics[quadrantChart.xKey] === "number" && typeof e.metrics[quadrantChart.yKey] === "number");
                   const xs = valid.map(e => Number(e.metrics[quadrantChart.xKey]));
                   const ys = valid.map(e => Number(e.metrics[quadrantChart.yKey]));
                   const minX = xs.length ? Math.max(0, Math.floor((Math.min(...xs) - 6) / 5) * 5) : 0;
-                  const maxX = xs.length ? Math.min(104, Math.ceil((Math.max(...xs) + 4) / 5) * 5) : 100;
+                  const maxX = xs.length ? Math.min(104, Math.ceil((Math.max(...xs) + 3) / 5) * 5) : 100;
                   const minY = ys.length ? Math.max(0, Math.floor((Math.min(...ys) - 5) / 5) * 5) : 0;
-                  const maxY = ys.length ? Math.min(104, Math.ceil((Math.max(...ys) + 4) / 5) * 5) : 100;
+                  const maxY = ys.length ? Math.min(104, Math.ceil((Math.max(...ys) + 3) / 5) * 5) : 100;
                   const xOf = (v: number) => qPad.l + ((v - minX) / Math.max(1, maxX - minX)) * qPlotW;
                   const yOf = (v: number) => qPad.t + ((maxY - v) / Math.max(1, maxY - minY)) * qPlotH;
                   const midX = xOf((minX + maxX) / 2);
                   const midY = yOf((minY + maxY) / 2);
-                  const xTicks = linearTicks(minX, Math.min(100, maxX), 4);
+                  const xTicks = linearTicks(minX, Math.min(100, maxX), 5);
                   const yTicks = linearTicks(minY, Math.min(100, maxY), 4);
 
                   // Separate overlapping glyphs cleanly via lightweight iterative repulsion
@@ -704,31 +797,31 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
                         const dx = b.cx - a.cx;
                         const dy = b.cy - a.cy;
                         const dist = Math.hypot(dx, dy);
-                        const minDist = 23;
+                        const minDist = 24;
                         if (dist < minDist) {
                           const angle = dist > 0.1 ? Math.atan2(dy, dx) : ((i + j) * 1.1);
                           const push = (minDist - dist) / 2;
-                          a.cx = Math.max(qPad.l + 10, Math.min(W - qPad.r - 10, a.cx - Math.cos(angle) * push));
+                          a.cx = Math.max(qPad.l + 10, Math.min(QW - qPad.r - 10, a.cx - Math.cos(angle) * push));
                           a.cy = Math.max(qPad.t + 10, Math.min(QH - qPad.b - 10, a.cy - Math.sin(angle) * push));
-                          b.cx = Math.max(qPad.l + 10, Math.min(W - qPad.r - 10, b.cx + Math.cos(angle) * push));
+                          b.cx = Math.max(qPad.l + 10, Math.min(QW - qPad.r - 10, b.cx + Math.cos(angle) * push));
                           b.cy = Math.max(qPad.t + 10, Math.min(QH - qPad.b - 10, b.cy + Math.sin(angle) * push));
                         }
                       }
                     }
                   }
-                  const qLabels = placeScatterLabels(rawPoints, { left: qPad.l + 4, right: W - 8, top: qPad.t + 2, bottom: QH - qPad.b - 4 });
+                  const qLabels = placeScatterLabels(rawPoints, { left: qPad.l + 4, right: QW - 10, top: qPad.t + 2, bottom: QH - qPad.b - 4 });
 
                   return (
-                    <svg viewBox={`0 0 ${W} ${QH}`} width={W} height={QH} style={{ width: "100%", height: "auto", display: "block" }}>
+                    <svg viewBox={`0 0 ${QW} ${QH}`} width={QW} height={QH} style={{ width: "100%", height: "auto", display: "block" }}>
                       {/* Zone tags sit cleanly in the top header band above the plot — zero collision */}
-                      <text x={qPad.l + 4} y={18} textAnchor="start" fontSize={11} fontWeight={600} fill="var(--warning)">
+                      <text x={qPad.l + 4} y={18} textAnchor="start" fontSize={11.5} fontWeight={600} fill="var(--warning)">
                         ← {lang === "zh" ? "偏保守 / 容易犹豫" : "Cautious / Hesitant"}
                       </text>
-                      <text x={W - qPad.r} y={18} textAnchor="end" fontSize={11} fontWeight={600} fill="var(--positive)">
+                      <text x={QW - qPad.r} y={18} textAnchor="end" fontSize={11.5} fontWeight={600} fill="var(--positive)">
                         {lang === "zh" ? "果断且安全（理想区）" : "Decisive & Safe (Ideal)"} →
                       </text>
 
-                      <rect x={midX} y={qPad.t} width={W - qPad.r - midX} height={midY - qPad.t} fill="var(--positive-soft)" opacity={0.55} />
+                      <rect x={midX} y={qPad.t} width={QW - qPad.r - midX} height={midY - qPad.t} fill="var(--positive-soft)" opacity={0.55} />
                       {xTicks.map(v => (
                         <g key={v}>
                           <line x1={xOf(v)} y1={qPad.t} x2={xOf(v)} y2={QH - qPad.b} stroke="var(--chart-grid)" />
@@ -737,14 +830,14 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
                       ))}
                       {yTicks.map(v => (
                         <g key={v}>
-                          <line x1={qPad.l} y1={yOf(v)} x2={W - qPad.r} y2={yOf(v)} stroke="var(--chart-grid)" />
+                          <line x1={qPad.l} y1={yOf(v)} x2={QW - qPad.r} y2={yOf(v)} stroke="var(--chart-grid)" />
                           <text x={qPad.l - 8} y={yOf(v) + 4} textAnchor="end" fontSize={10.5} fill="var(--muted)" fontFamily="var(--mono)">{v.toFixed(0)}</text>
                         </g>
                       ))}
                       <line x1={midX} y1={qPad.t} x2={midX} y2={QH - qPad.b} stroke="var(--line-strong)" strokeDasharray="4 4" />
-                      <line x1={qPad.l} y1={midY} x2={W - qPad.r} y2={midY} stroke="var(--line-strong)" strokeDasharray="4 4" />
+                      <line x1={qPad.l} y1={midY} x2={QW - qPad.r} y2={midY} stroke="var(--line-strong)" strokeDasharray="4 4" />
                       <line x1={qPad.l} y1={qPad.t} x2={qPad.l} y2={QH - qPad.b} stroke="var(--line-strong)" />
-                      <line x1={qPad.l} y1={QH - qPad.b} x2={W - qPad.r} y2={QH - qPad.b} stroke="var(--line-strong)" />
+                      <line x1={qPad.l} y1={QH - qPad.b} x2={QW - qPad.r} y2={QH - qPad.b} stroke="var(--line-strong)" />
                       <text x={qPad.l + qPlotW / 2} y={QH - 8} textAnchor="middle" fontSize={11} fill="var(--muted)">
                         {pickText(quadrantChart.xLabel, lang)}
                       </text>
@@ -762,7 +855,7 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
                             )}
                             {renderPoint(
                               entry, cx, cy, color, true,
-                              () => setHover({ plotId: "quad", entry, xPct: (cx / W) * 100, yPx: Math.max(12, cy - 18) }),
+                              () => setHover({ plotId: "quad", entry, xPct: (cx / QW) * 100, yPx: Math.max(12, cy - 18) }),
                               () => setHover(null),
                               () => onSelectModel(entry),
                             )}
