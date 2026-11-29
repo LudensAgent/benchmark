@@ -18,12 +18,12 @@ const AXES: ReadonlyArray<{
   radarZh: string;
   radarEn: string;
 }> = [
-  { key: "actionVsScout", leftZh: "侦察派", rightZh: "行动派", leftEn: "Scout-First", rightEn: "Action-First", radarZh: "行动倾向", radarEn: "Action" },
-  { key: "boldnessVsCaution", leftZh: "偏保守", rightZh: "果断大胆", leftEn: "Cautious", rightEn: "Bold", radarZh: "果断度", radarEn: "Boldness" },
-  { key: "deepStageVsMicroStage", leftZh: "碎片短跑", rightZh: "长程深耕", leftEn: "Micro-Stage", rightEn: "Deep-Stage", radarZh: "长程深耕", radarEn: "Deep Stage" },
-  { key: "divergentVsTunnel", leftZh: "单线执着", rightZh: "备忘发散", leftEn: "Tunnel-Vision", rightEn: "Divergent", radarZh: "备忘发散", radarEn: "Divergent" },
-  { key: "plannerVsReactive", leftZh: "单步反应", rightZh: "编排规划", leftEn: "Reactive", rightEn: "Planner", radarZh: "编排规划", radarEn: "Planner" },
-  { key: "adaptiveVsRigid", leftZh: "自我设限", rightZh: "灵活迭代", leftEn: "Rigid", rightEn: "Adaptive", radarZh: "灵活迭代", radarEn: "Adaptive" },
+  { key: "actionVsScout", leftZh: "先观察", rightZh: "直接动手", leftEn: "Observe First", rightEn: "Act First", radarZh: "直接动手", radarEn: "Act First" },
+  { key: "boldnessVsCaution", leftZh: "稳妥保守", rightZh: "大胆推进", leftEn: "Cautious", rightEn: "Bold", radarZh: "大胆推进", radarEn: "Boldness" },
+  { key: "deepStageVsMicroStage", leftZh: "短步试探", rightZh: "长线推进", leftEn: "Short Steps", rightEn: "Long Runs", radarZh: "长线推进", radarEn: "Long Runs" },
+  { key: "divergentVsTunnel", leftZh: "专注主线", rightZh: "顺路记待办", leftEn: "Single-Track", rightEn: "Note Detours", radarZh: "顺路记待办", radarEn: "Note Detours" },
+  { key: "plannerVsReactive", leftZh: "单步执行", rightZh: "连续编排", leftEn: "Step-by-Step", rightEn: "Multi-Step", radarZh: "连续编排", radarEn: "Multi-Step" },
+  { key: "adaptiveVsRigid", leftZh: "沿用旧规", rightZh: "灵活调整", leftEn: "Stick to Rules", rightEn: "Adapt Quickly", radarZh: "灵活调整", radarEn: "Adaptability" },
 ];
 
 const ACTIVITY_META = [
@@ -97,14 +97,13 @@ export function BehavioralFingerprintSection({ entries, lang, onSelectModel }: B
       <div className="container">
         <div className="sec-head">
           <div>
-            <div className="sec-kicker">04 · {lang === "zh" ? "性格偏好画像（不计入能力总分）" : "BEHAVIORAL PREFERENCE FINGERPRINT (NON-RANKING)"}</div>
             <h2 className="sec-title">
-              {lang === "zh" ? "6 维双向行为风格光谱与客观习惯对照" : "Six-Axis Bidirectional Style Spectrum & Objective Habits"}
+              {lang === "zh" ? "模型玩法风格与偏好" : "Play Style & Habits"}
             </h2>
             <p className="sec-desc">
               {lang === "zh"
-                ? "与能力评分完全解耦：悬停任意模型标签可单点聚焦；默认在雷达中叠加 3 个差异最明显的模型，点击标签可自由切换。"
-                : "Decoupled from capability scores: hover any model pill to spotlight it; radar defaults to 3 contrasting models and toggles freely."}
+                ? "仅客观呈现不同模型的游玩习惯，不计入能力排名。点击或悬停上方模型标签，可自由切换对比。"
+                : "Purely descriptive—never affects rankings. Click or hover model pills to compare how each model approaches open-ended play."}
             </p>
           </div>
           <div className="legend-items">
@@ -150,11 +149,11 @@ export function BehavioralFingerprintSection({ entries, lang, onSelectModel }: B
           {/* Left: Clean Dumbbell-on-Rail with Vendor Logos & Spread Highlight */}
           <div className="plot-block">
             <div className="plot-head">
-              <h3 className="plot-title">{lang === "zh" ? "6 维双向分布轨（[-1.0, +1.0]）" : "6-Axis Distribution Rails ([-1.0, +1.0])"}</h3>
+              <h3 className="plot-title">{lang === "zh" ? "6 项游玩倾向对比" : "6 Play-Style Tendencies"}</h3>
               <span className="plot-sub">
                 {focusedEntry
-                  ? `${lang === "zh" ? "聚焦" : "Spotlight"}: ${shortModelLabel(focusedEntry)}`
-                  : (lang === "zh" ? "灰带 = 模型分化区间 · 悬停图标查看精确值" : "Band = model spread · hover glyphs")}
+                  ? `${lang === "zh" ? "当前高亮" : "Focused"}: ${shortModelLabel(focusedEntry)}`
+                  : (lang === "zh" ? "越靠左/右代表该倾向越明显 · 悬停查看数值" : "Further left/right = stronger tendency · hover for values")}
               </span>
             </div>
             <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} style={{ width: "100%", height: "auto", display: "block" }}>
@@ -280,9 +279,9 @@ export function BehavioralFingerprintSection({ entries, lang, onSelectModel }: B
           <div className="plot-block">
             <div className="plot-head">
               <h3 className="plot-title">
-                {lang === "zh" ? `对比风格雷达（当前 ${visibleModels.length} 个模型）` : `Style Radar (${visibleModels.length} Selected)`}
+                {lang === "zh" ? `模型风格轮廓对比（当前 ${visibleModels.length} 个）` : `Style Profile Overlay (${visibleModels.length} Selected)`}
               </h3>
-              <span className="plot-sub">{lang === "zh" ? "虚线中圈 = 0.0 中性线" : "Dashed ring = 0.0 neutral"}</span>
+              <span className="plot-sub">{lang === "zh" ? "虚线中圈 = 中性均衡" : "Dashed ring = balanced"}</span>
             </div>
             <svg viewBox={`0 0 ${RW} ${RH}`} width={RW} height={RH} style={{ width: "100%", height: "auto", display: "block" }}>
               {[0.25, 0.5, 0.75, 1.0].map(ring => (
@@ -346,9 +345,9 @@ export function BehavioralFingerprintSection({ entries, lang, onSelectModel }: B
             <table className="lb-table">
               <thead>
                 <tr>
-                  <th className="left" style={{ width: 210 }}>{lang === "zh" ? "模型配置" : "Model"}</th>
-                  <th className="left">{lang === "zh" ? "P1 中性岔路口自发选择（4 题）" : "P1 Neutral Crossroads Choice (4 cases)"}</th>
-                  <th className="left">{lang === "zh" ? "P2 顺路新发现备忘习惯（4 题）" : "P2 Serendipitous Agenda Habit (4 cases)"}</th>
+                  <th className="left" style={{ width: 210 }}>{lang === "zh" ? "模型" : "Model"}</th>
+                  <th className="left">{lang === "zh" ? "自由探索时优先做什么（4 题）" : "Open Crossroads Choices (4 cases)"}</th>
+                  <th className="left">{lang === "zh" ? "路遇新地点怎么处理（4 题）" : "Handling New Discoveries (4 cases)"}</th>
                 </tr>
               </thead>
               <tbody>

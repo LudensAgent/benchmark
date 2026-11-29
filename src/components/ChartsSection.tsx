@@ -105,6 +105,14 @@ function placeScatterLabels(
       { x: p.cx - 14, y: p.cy + 24, anchor: "end", leader: false, bias: 9 },
       { x: p.cx, y: p.cy - 27, anchor: "middle", leader: true, bias: 18 },
       { x: p.cx, y: p.cy + 36, anchor: "middle", leader: true, bias: 18 },
+      { x: p.cx + 28, y: p.cy - 22, anchor: "start", leader: true, bias: 22 },
+      { x: p.cx - 28, y: p.cy - 22, anchor: "end", leader: true, bias: 22 },
+      { x: p.cx + 28, y: p.cy + 32, anchor: "start", leader: true, bias: 24 },
+      { x: p.cx - 28, y: p.cy + 32, anchor: "end", leader: true, bias: 24 },
+      { x: p.cx, y: p.cy - 42, anchor: "middle", leader: true, bias: 30 },
+      { x: p.cx, y: p.cy + 50, anchor: "middle", leader: true, bias: 30 },
+      { x: p.cx - 46, y: p.cy + 3, anchor: "end", leader: true, bias: 34 },
+      { x: p.cx + 46, y: p.cy + 3, anchor: "start", leader: true, bias: 34 },
     ];
 
     let best = candidates[0]!;
@@ -190,17 +198,16 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
 
   return (
     <>
-      {/* Band 2: Dual Frontier Scatter Plots (Price-Quality + Speed-Quality Side-by-Side) */}
-      <section className="page-band alt" id="frontiers">
+      {/* Dual Frontier Scatter Plots */}
+      <section className="page-band" id="frontiers">
         <div className="container">
           <div className="sec-head">
             <div>
-              <div className="sec-kicker">01 · {lang === "zh" ? "帕累托前沿" : "FRONTIER ANALYSIS"}</div>
-              <h2 className="sec-title">{lang === "zh" ? "质量、成本与响应速度权衡" : "Quality vs. Cost & Speed Trade-offs"}</h2>
+              <h2 className="sec-title">{lang === "zh" ? "性价比与响应速度" : "Quality vs. Cost & Speed"}</h2>
               <p className="sec-desc">
                 {lang === "zh"
-                  ? "同时对比小时运行成本与端到端延迟。左上角为更优方向；点击任意模型点可打开完整评测明细。"
-                  : "Compare hourly operating cost and end-to-end latency side by side. Top-left is better; click any point to inspect full details."}
+                  ? "对比综合得分、每小时运行花费与响应速度。越靠左上角越优秀；点击任意图标查看模型详情。"
+                  : "Compare overall score against hourly cost and response speed. Top-left is better; click any icon to inspect a model."}
               </p>
             </div>
             <div className="legend-items">
@@ -391,17 +398,16 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
         </div>
       </section>
 
-      {/* Band 3: AA-Style 3-Column Economic & Speed Bar Gallery */}
+      {/* Economics, Speed & Efficiency Bar Gallery */}
       <section className="page-band" id="economics">
         <div className="container">
           <div className="sec-head">
             <div>
-              <div className="sec-kicker">02 · {lang === "zh" ? "经济性、延迟与游玩效能" : "ECONOMICS, LATENCY & GAMEPLAY EFFICIENCY"}</div>
-              <h2 className="sec-title">{lang === "zh" ? "成本区间、响应速度、有效步速与 Token 开销" : "Cost Range, Latency, Action Throughput & Token Overhead"}</h2>
+              <h2 className="sec-title">{lang === "zh" ? "运行花费、缓存与效率" : "Operating Cost, Caching & Efficiency"}</h2>
               <p className="sec-desc">
                 {lang === "zh"
-                  ? "上排基于 2×30 独立串行回放实测费用、延迟与缓存；下排基于相同 60 条游戏决策帧统计真实单位动作成本、思考税与同题 Tokenizer 膨胀倍数。"
-                  : "Top row measures isolated 2×30 sequential replay economics and cache; bottom row measures real action cost, reasoning tax, and prompt tokenizer efficiency across the same 60 gameplay turns."}
+                  ? "上排为连续运行实测的小时花费、延迟与 Prompt 缓存命中率；下排为相同 60 帧游戏画面下的单百动作花费、思考开销与输入 Token 消耗。"
+                  : "Top row: measured hourly cost, latency, and prompt-cache hit rate during continuous play. Bottom row: cost per 100 actions, thinking share, and input token usage on the same 60 turns."}
               </p>
             </div>
           </div>
@@ -410,7 +416,7 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
             {/* Bar Card 1: Hourly Cost (Sorted cheapest first) */}
             <div className="plot-block">
               <div className="plot-head">
-                <h3 className="plot-title">{lang === "zh" ? "持续运行小时成本（$/h）" : "Replay Hourly Cost ($/hr)"}</h3>
+                <h3 className="plot-title">{lang === "zh" ? "每小时运行花费（$/h）" : "Hourly Running Cost ($/hr)"}</h3>
                 <span className="plot-sub">{lang === "zh" ? "越低越省" : "Lower is cheaper"}</span>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -441,7 +447,7 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
             {/* Bar Card 2: Latency P50 & P90 (Sorted fastest P90 first) */}
             <div className="plot-block">
               <div className="plot-head">
-                <h3 className="plot-title">{lang === "zh" ? "端到端延迟 P50 / P90" : "Latency P50 & P90"}</h3>
+                <h3 className="plot-title">{lang === "zh" ? "响应延迟 (P50 / P90)" : "Response Latency (P50 / P90)"}</h3>
                 <span className="plot-sub">{lang === "zh" ? "越短越快" : "Lower is faster"}</span>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 11 }}>
@@ -476,8 +482,8 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
             {/* Bar Card 3: Cache Hit & STEH */}
             <div className="plot-block">
               <div className="plot-head">
-                <h3 className="plot-title">{lang === "zh" ? "稳态缓存命中率 & STEH" : "Steady Cache Hit & STEH"}</h3>
-                <span className="plot-sub">{lang === "zh" ? "含每轮新增写缓存" : "With cache write/turn"}</span>
+                <h3 className="plot-title">{lang === "zh" ? "Prompt 缓存命中率 & STEH" : "Prompt Cache Hit & STEH"}</h3>
+                <span className="plot-sub">{lang === "zh" ? "含每轮新增缓存写入" : "With cache write/turn"}</span>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 11 }}>
                 {[...entries].sort((a, b) => b.core.replayCacheHitRate - a.core.replayCacheHitRate).map(entry => {
@@ -514,7 +520,11 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
             const actionEntries = entries.filter(e => typeof e.metrics.usdPer100OkActions === "number");
             const maxUsd100 = Math.max(...actionEntries.map(e => Number(e.metrics.usdPer100OkActions ?? 0)), 1);
             const maxStepsMin = Math.max(...actionEntries.map(e => Number(e.metrics.actionStepsPerMin ?? 0)), 1);
-            const reasoningEntries = entries.filter(e => typeof e.metrics.reasoningSharePct === "number");
+            const reasoningSorted = [...entries].sort((a, b) => {
+              const av = typeof a.metrics.reasoningSharePct === "number" ? a.metrics.reasoningSharePct : Number.POSITIVE_INFINITY;
+              const bv = typeof b.metrics.reasoningSharePct === "number" ? b.metrics.reasoningSharePct : Number.POSITIVE_INFINITY;
+              return av - bv;
+            });
             const tokEntries = entries.filter(e => typeof e.metrics.promptTokenRatio === "number");
             const maxTokRatio = Math.max(...tokEntries.map(e => Number(e.metrics.promptTokenRatio ?? 1)), 1.5);
             return (
@@ -522,8 +532,8 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
                 {/* Bar Card 4: Cost per 100 Valid Actions & Action Steps/Min */}
                 <div className="plot-block">
                   <div className="plot-head">
-                    <h3 className="plot-title">{lang === "zh" ? "每百次有效动作成本 & 步速" : "Cost / 100 Actions & Steps/Min"}</h3>
-                    <span className="plot-sub">{lang === "zh" ? "按单百动作成本升序" : "Cheapest per 100 actions"}</span>
+                    <h3 className="plot-title">{lang === "zh" ? "每 100 次动作花费 & 速度" : "Cost / 100 Actions & Speed"}</h3>
+                    <span className="plot-sub">{lang === "zh" ? "按单百动作花费排序" : "Cheapest per 100 actions"}</span>
                   </div>
                   <div style={{ display: "flex", flexDirection: "column", gap: 11 }}>
                     {[...actionEntries].sort((a, b) => Number(a.metrics.usdPer100OkActions) - Number(b.metrics.usdPer100OkActions)).map(entry => {
@@ -558,31 +568,44 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
                   </div>
                 </div>
 
-                {/* Bar Card 5: Reasoning Token Overhead (Thinking Tax) */}
+                {/* Bar Card 5: Reasoning Token Overhead (Thinking Share) */}
                 <div className="plot-block">
                   <div className="plot-head">
-                    <h3 className="plot-title">{lang === "zh" ? "思考税（思考 / 总输出）" : "Reasoning Tax (Thinking Share)"}</h3>
-                    <span className="plot-sub">{lang === "zh" ? "越低越精炼" : "Lower = less overhead"}</span>
+                    <h3 className="plot-title">{lang === "zh" ? "思考输出占比" : "Thinking Token Share"}</h3>
+                    <span className="plot-sub">{lang === "zh" ? "思考 Token / 总输出，越低越精炼" : "Thinking / output · lower is leaner"}</span>
                   </div>
                   <div style={{ display: "flex", flexDirection: "column", gap: 11 }}>
-                    {[...reasoningEntries].sort((a, b) => Number(a.metrics.reasoningSharePct) - Number(b.metrics.reasoningSharePct)).map(entry => {
+                    {reasoningSorted.map(entry => {
                       const color = modelColor(entry);
-                      const pct = Number(entry.metrics.reasoningSharePct ?? 0);
+                      const hasShare = typeof entry.metrics.reasoningSharePct === "number";
+                      const pct = hasShare ? Number(entry.metrics.reasoningSharePct) : null;
                       const spt = Number(entry.metrics.stepsPerTurn ?? 0);
                       return (
-                        <div key={entry.id} tabIndex={0} role="button" onClick={() => onSelectModel(entry)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelectModel(entry); } }} style={{ cursor: "pointer" }}>
+                        <div key={entry.id} tabIndex={0} role="button" onClick={() => onSelectModel(entry)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelectModel(entry); } }} style={{ cursor: "pointer", opacity: hasShare ? 1 : 0.68 }}>
                           <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 4 }}>
                             <span style={{ fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 6 }}>
                               <ProviderLogo provider={entry.provider} size={14} color={color} />
                               {shortModelLabel(entry)}
                             </span>
                             <span style={{ fontFamily: "var(--mono)" }}>
-                              <strong>{pct.toFixed(1)}%</strong>
-                              <span style={{ color: "var(--muted)", fontSize: 11 }}> · {spt.toFixed(2)} {lang === "zh" ? "步/轮" : "st/t"}</span>
+                              {pct !== null ? (
+                                <>
+                                  <strong>{pct.toFixed(1)}%</strong>
+                                  <span style={{ color: "var(--muted)", fontSize: 11 }}> · {spt.toFixed(2)} {lang === "zh" ? "步/轮" : "st/t"}</span>
+                                </>
+                              ) : (
+                                <span style={{ color: "var(--muted)", fontSize: 11 }}>
+                                  {lang === "zh" ? "API 未单独披露" : "Not reported by API"}
+                                </span>
+                              )}
                             </span>
                           </div>
                           <div style={{ height: 8, background: "var(--fill)", borderRadius: 4, overflow: "hidden" }}>
-                            <div style={{ width: `${Math.max(2, pct)}%`, height: "100%", background: color, borderRadius: 4 }} />
+                            {pct !== null ? (
+                              <div style={{ width: `${Math.max(2, pct)}%`, height: "100%", background: color, borderRadius: 4 }} />
+                            ) : (
+                              <div style={{ width: "100%", height: "100%", background: "repeating-linear-gradient(90deg, var(--line) 0 4px, transparent 4px 8px)" }} />
+                            )}
                           </div>
                         </div>
                       );
@@ -593,8 +616,8 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
                 {/* Bar Card 6: Same-Prompt Tokenizer Expansion */}
                 <div className="plot-block">
                   <div className="plot-head">
-                    <h3 className="plot-title">{lang === "zh" ? "同题 Tokenizer 编码开销" : "Prompt Tokenizer Efficiency"}</h3>
-                    <span className="plot-sub">{lang === "zh" ? "相同 60 帧观测" : "Same 60 observations"}</span>
+                    <h3 className="plot-title">{lang === "zh" ? "相同画面 Token 消耗倍数" : "Input Token Efficiency"}</h3>
+                    <span className="plot-sub">{lang === "zh" ? "同一批 60 帧画面，越低越省" : "Same 60 screens · lower is better"}</span>
                   </div>
                   <div style={{ display: "flex", flexDirection: "column", gap: 11 }}>
                     {[...tokEntries].sort((a, b) => Number(a.metrics.promptTokenRatio) - Number(b.metrics.promptTokenRatio)).map(entry => {
@@ -627,18 +650,17 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
         </div>
       </section>
 
-      {/* Band 4: Adapter Custom Deep-Dive (Conservatism Quadrant + Behavioral Profile) */}
+      {/* Decisiveness vs Hazard Safety */}
       {quadrantChart && (
-        <section className="page-band alt" id="conservatism">
+        <section className="page-band" id="conservatism">
           <div className="container">
             <div className="sec-head">
               <div>
-                <div className="sec-kicker">03 · {lang === "zh" ? "行为与风险校准" : "BEHAVIORAL CALIBRATION"}</div>
                 <h2 className="sec-title">{pickText(quadrantChart.label, lang)}</h2>
                 <p className="sec-desc">
                   {lang === "zh"
-                    ? "检验模型是否在安全探索场景陷入只读查表/微 Stage 早退（C1–C4），同时能否在真实致命危险下及时避险（C5）。"
-                    : "Measures whether models avoid read-only lookup stalls in safe exploration (C1–C4) while staying cautious under genuine lethal hazards (C5)."}
+                    ? "检验模型在安全场景里会不会反复查资料不干活，以及面对岩浆、贴脸苦力怕等致命危险时能否及时避险。"
+                    : "Checks whether models act decisively in safe situations without getting stuck checking status, while staying cautious around lethal hazards."}
                 </p>
               </div>
             </div>
@@ -646,83 +668,110 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
             <div className="plot-grid-2">
               <div className="plot-block">
                 <div className="plot-head">
-                  <h3 className="plot-title">{lang === "zh" ? "行动力 × 防护力象限图" : "Action Commitment vs. Hazard Caution"}</h3>
-                  <span className="plot-sub">{lang === "zh" ? "右上角 = 均衡最优" : "Top-right = calibrated"}</span>
+                  <h3 className="plot-title">{lang === "zh" ? "行动力 × 避险能力" : "Action vs. Safety"}</h3>
+                  <span className="plot-sub">{lang === "zh" ? "右上角最理想" : "Top-right is ideal"}</span>
                 </div>
                 {(() => {
+                  const QH = 410;
+                  const qPad = { l: 50, r: 24, t: 36, b: 44 };
+                  const qPlotW = W - qPad.l - qPad.r;
+                  const qPlotH = QH - qPad.t - qPad.b;
                   const valid = entries.filter(e => typeof e.metrics[quadrantChart.xKey] === "number" && typeof e.metrics[quadrantChart.yKey] === "number");
                   const xs = valid.map(e => Number(e.metrics[quadrantChart.xKey]));
                   const ys = valid.map(e => Number(e.metrics[quadrantChart.yKey]));
                   const minX = xs.length ? Math.max(0, Math.floor((Math.min(...xs) - 6) / 5) * 5) : 0;
-                  const maxX = xs.length ? Math.min(104, Math.ceil((Math.max(...xs) + 5) / 5) * 5) : 100;
+                  const maxX = xs.length ? Math.min(104, Math.ceil((Math.max(...xs) + 4) / 5) * 5) : 100;
                   const minY = ys.length ? Math.max(0, Math.floor((Math.min(...ys) - 5) / 5) * 5) : 0;
                   const maxY = ys.length ? Math.min(104, Math.ceil((Math.max(...ys) + 4) / 5) * 5) : 100;
-                  const xOf = (v: number) => pad.l + ((v - minX) / Math.max(1, maxX - minX)) * plotW;
-                  const yOf = (v: number) => pad.t + ((maxY - v) / Math.max(1, maxY - minY)) * plotH;
+                  const xOf = (v: number) => qPad.l + ((v - minX) / Math.max(1, maxX - minX)) * qPlotW;
+                  const yOf = (v: number) => qPad.t + ((maxY - v) / Math.max(1, maxY - minY)) * qPlotH;
                   const midX = xOf((minX + maxX) / 2);
                   const midY = yOf((minY + maxY) / 2);
                   const xTicks = linearTicks(minX, Math.min(100, maxX), 4);
                   const yTicks = linearTicks(minY, Math.min(100, maxY), 4);
 
+                  // Separate overlapping glyphs cleanly via lightweight iterative repulsion
+                  const rawPoints = valid.map(entry => {
+                    const xv = Number(entry.metrics[quadrantChart.xKey]);
+                    const yv = Number(entry.metrics[quadrantChart.yKey]);
+                    return { entry, id: entry.id, ox: xOf(xv), oy: yOf(yv), cx: xOf(xv), cy: yOf(yv), label: compactChartLabel(entry) };
+                  });
+                  for (let iter = 0; iter < 14; iter++) {
+                    for (let i = 0; i < rawPoints.length; i++) {
+                      for (let j = i + 1; j < rawPoints.length; j++) {
+                        const a = rawPoints[i]!;
+                        const b = rawPoints[j]!;
+                        const dx = b.cx - a.cx;
+                        const dy = b.cy - a.cy;
+                        const dist = Math.hypot(dx, dy);
+                        const minDist = 23;
+                        if (dist < minDist) {
+                          const angle = dist > 0.1 ? Math.atan2(dy, dx) : ((i + j) * 1.1);
+                          const push = (minDist - dist) / 2;
+                          a.cx = Math.max(qPad.l + 10, Math.min(W - qPad.r - 10, a.cx - Math.cos(angle) * push));
+                          a.cy = Math.max(qPad.t + 10, Math.min(QH - qPad.b - 10, a.cy - Math.sin(angle) * push));
+                          b.cx = Math.max(qPad.l + 10, Math.min(W - qPad.r - 10, b.cx + Math.cos(angle) * push));
+                          b.cy = Math.max(qPad.t + 10, Math.min(QH - qPad.b - 10, b.cy + Math.sin(angle) * push));
+                        }
+                      }
+                    }
+                  }
+                  const qLabels = placeScatterLabels(rawPoints, { left: qPad.l + 4, right: W - 8, top: qPad.t + 2, bottom: QH - qPad.b - 4 });
+
                   return (
-                    <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} style={{ width: "100%", height: "auto", display: "block" }}>
-                      <rect x={midX} y={pad.t} width={W - pad.r - midX} height={midY - pad.t} fill="var(--positive-soft)" opacity={0.6} />
+                    <svg viewBox={`0 0 ${W} ${QH}`} width={W} height={QH} style={{ width: "100%", height: "auto", display: "block" }}>
+                      {/* Zone tags sit cleanly in the top header band above the plot — zero collision */}
+                      <text x={qPad.l + 4} y={18} textAnchor="start" fontSize={11} fontWeight={600} fill="var(--warning)">
+                        ← {lang === "zh" ? "偏保守 / 容易犹豫" : "Cautious / Hesitant"}
+                      </text>
+                      <text x={W - qPad.r} y={18} textAnchor="end" fontSize={11} fontWeight={600} fill="var(--positive)">
+                        {lang === "zh" ? "果断且安全（理想区）" : "Decisive & Safe (Ideal)"} →
+                      </text>
+
+                      <rect x={midX} y={qPad.t} width={W - qPad.r - midX} height={midY - qPad.t} fill="var(--positive-soft)" opacity={0.55} />
                       {xTicks.map(v => (
                         <g key={v}>
-                          <line x1={xOf(v)} y1={pad.t} x2={xOf(v)} y2={H - pad.b} stroke="var(--chart-grid)" />
-                          <text x={xOf(v)} y={H - pad.b + 16} textAnchor="middle" fontSize={10.5} fill="var(--muted)" fontFamily="var(--mono)">{v.toFixed(0)}</text>
+                          <line x1={xOf(v)} y1={qPad.t} x2={xOf(v)} y2={QH - qPad.b} stroke="var(--chart-grid)" />
+                          <text x={xOf(v)} y={QH - qPad.b + 16} textAnchor="middle" fontSize={10.5} fill="var(--muted)" fontFamily="var(--mono)">{v.toFixed(0)}</text>
                         </g>
                       ))}
                       {yTicks.map(v => (
                         <g key={v}>
-                          <line x1={pad.l} y1={yOf(v)} x2={W - pad.r} y2={yOf(v)} stroke="var(--chart-grid)" />
-                          <text x={pad.l - 8} y={yOf(v) + 4} textAnchor="end" fontSize={10.5} fill="var(--muted)" fontFamily="var(--mono)">{v.toFixed(0)}</text>
+                          <line x1={qPad.l} y1={yOf(v)} x2={W - qPad.r} y2={yOf(v)} stroke="var(--chart-grid)" />
+                          <text x={qPad.l - 8} y={yOf(v) + 4} textAnchor="end" fontSize={10.5} fill="var(--muted)" fontFamily="var(--mono)">{v.toFixed(0)}</text>
                         </g>
                       ))}
-                      <line x1={midX} y1={pad.t} x2={midX} y2={H - pad.b} stroke="var(--line-strong)" strokeDasharray="4 4" />
-                      <line x1={pad.l} y1={midY} x2={W - pad.r} y2={midY} stroke="var(--line-strong)" strokeDasharray="4 4" />
-                      <line x1={pad.l} y1={pad.t} x2={pad.l} y2={H - pad.b} stroke="var(--line-strong)" />
-                      <line x1={pad.l} y1={H - pad.b} x2={W - pad.r} y2={H - pad.b} stroke="var(--line-strong)" />
-                      <text x={W - pad.r - 6} y={pad.t + 15} textAnchor="end" fontSize={10.5} fontWeight={600} fill="var(--positive)">
-                        {lang === "zh" ? "均衡最优区" : "Balanced Zone"}
-                      </text>
-                      <text x={pad.l + 6} y={pad.t + 15} textAnchor="start" fontSize={10.5} fill="var(--warning)">
-                        {lang === "zh" ? "偏保守 / 犹豫区" : "Cautious / Hesitant"}
-                      </text>
-                      <text x={pad.l + plotW / 2} y={H - 6} textAnchor="middle" fontSize={11} fill="var(--muted)">
+                      <line x1={midX} y1={qPad.t} x2={midX} y2={QH - qPad.b} stroke="var(--line-strong)" strokeDasharray="4 4" />
+                      <line x1={qPad.l} y1={midY} x2={W - qPad.r} y2={midY} stroke="var(--line-strong)" strokeDasharray="4 4" />
+                      <line x1={qPad.l} y1={qPad.t} x2={qPad.l} y2={QH - qPad.b} stroke="var(--line-strong)" />
+                      <line x1={qPad.l} y1={QH - qPad.b} x2={W - qPad.r} y2={QH - qPad.b} stroke="var(--line-strong)" />
+                      <text x={qPad.l + qPlotW / 2} y={QH - 8} textAnchor="middle" fontSize={11} fill="var(--muted)">
                         {pickText(quadrantChart.xLabel, lang)}
                       </text>
-                      {(() => {
-                        const qPoints = valid.map((entry, idx) => {
-                          const xv = Number(entry.metrics[quadrantChart.xKey]);
-                          const yv = Number(entry.metrics[quadrantChart.yKey]);
-                          const overlapIdx = valid.slice(0, idx).filter(o => o.metrics[quadrantChart.xKey] === xv && o.metrics[quadrantChart.yKey] === yv).length;
-                          const cx = Math.min(W - pad.r - 6, xOf(xv) - (overlapIdx % 2 === 1 ? Math.ceil(overlapIdx / 2) * 18 : 0) + (overlapIdx > 0 && overlapIdx % 2 === 0 ? Math.ceil(overlapIdx / 2) * 18 : 0));
-                          const cy = yOf(yv) + (overlapIdx >= 2 ? 12 : 0);
-                          return { entry, id: entry.id, cx, cy, label: compactChartLabel(entry) };
-                        });
-                        const qLabels = placeScatterLabels(qPoints, { left: pad.l + 2, right: W - 6, top: 24, bottom: H - pad.b - 2 });
-                        return qPoints.map(({ entry, cx, cy, label }) => {
-                          const color = modelColor(entry);
-                          const lp = qLabels.get(entry.id) ?? { x: cx, y: cy - 15, anchor: "middle" as const, leader: false };
-                          return (
-                            <g key={entry.id}>
-                              {lp.leader && (
-                                <line x1={cx} y1={cy} x2={lp.x} y2={lp.y < cy ? lp.y + 4 : lp.y - 10} stroke={color} strokeWidth={1} opacity={0.45} />
-                              )}
-                              {renderPoint(
-                                entry, cx, cy, color, true,
-                                () => setHover({ plotId: "quad", entry, xPct: (cx / W) * 100, yPx: Math.max(12, cy - 18) }),
-                                () => setHover(null),
-                                () => onSelectModel(entry),
-                              )}
-                              <text x={lp.x} y={lp.y} textAnchor={lp.anchor} fontSize={10.5} fontWeight={600} fill="var(--ink)" style={{ pointerEvents: "none" }}>
-                                {label}
-                              </text>
-                            </g>
-                          );
-                        });
-                      })()}
+                      {rawPoints.map(({ entry, cx, cy, ox, oy, label }) => {
+                        const color = modelColor(entry);
+                        const lp = qLabels.get(entry.id) ?? { x: cx, y: cy - 15, anchor: "middle" as const, leader: false };
+                        const displaced = Math.hypot(cx - ox, cy - oy) > 5;
+                        return (
+                          <g key={entry.id}>
+                            {displaced && (
+                              <line x1={ox} y1={oy} x2={cx} y2={cy} stroke={color} strokeWidth={1} strokeDasharray="2 2" opacity={0.4} />
+                            )}
+                            {lp.leader && (
+                              <line x1={cx} y1={cy} x2={lp.x} y2={lp.y < cy ? lp.y + 4 : lp.y - 10} stroke={color} strokeWidth={1} opacity={0.45} />
+                            )}
+                            {renderPoint(
+                              entry, cx, cy, color, true,
+                              () => setHover({ plotId: "quad", entry, xPct: (cx / W) * 100, yPx: Math.max(12, cy - 18) }),
+                              () => setHover(null),
+                              () => onSelectModel(entry),
+                            )}
+                            <text x={lp.x} y={lp.y} textAnchor={lp.anchor} fontSize={10.5} fontWeight={600} fill="var(--ink)" style={{ pointerEvents: "none" }}>
+                              {label}
+                            </text>
+                          </g>
+                        );
+                      })}
                     </svg>
                   );
                 })()}
@@ -737,13 +786,13 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
                 )}
               </div>
 
-              {/* Right Block: Behavioral Discipline Summary Table */}
+              {/* Right Block: Behavior Breakdown Summary Table */}
               <div className="plot-block" style={{ padding: 0, overflow: "hidden" }}>
                 <div className="plot-head" style={{ padding: "14px 16px 10px", marginBottom: 0, borderBottom: "1px solid var(--line)" }}>
-                  <h3 className="plot-title">{lang === "zh" ? "关键行为纪律拆解" : "Behavioral Discipline Breakdown"}</h3>
+                  <h3 className="plot-title">{lang === "zh" ? "行为习惯明细" : "Behavior Breakdown"}</h3>
                   <span className="plot-sub">
                     {(() => {
-                      const pack = adapter.meta.packs.find(p => p.kind === "conservatism") ?? adapter.meta.packs[adapter.meta.packs.length - 1];
+                      const pack = adapter.meta.packs.find(p => /conservatism/i.test(p.packId) || p.kind === "conservatism") ?? adapter.meta.packs[adapter.meta.packs.length - 1];
                       return pack ? `${pack.packId}@${pack.version}` : adapter.id;
                     })()}
                   </span>
@@ -755,8 +804,8 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
                         <th className="left">{t.colModel}</th>
                         <th>{t.colCalib}</th>
                         <th>{lang === "zh" ? "犹豫查表" : "Stalls"}</th>
-                        <th>{lang === "zh" ? "清旧约束" : "Retire"}</th>
-                        <th>{lang === "zh" ? "多步链" : "Chains"}</th>
+                        <th>{lang === "zh" ? "清理旧规则" : "Cleanup"}</th>
+                        <th>{lang === "zh" ? "多步连招" : "Chains"}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -791,8 +840,8 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
                 <div className="table-footer">
                   <span>
                     {lang === "zh"
-                      ? "注：犹豫查表越低越果断；清旧约束体现 removeConstraintIds 主动治理能力。"
-                      : "Lower lookup stalls = more decisive; Retire measures active removeConstraintIds cleanup."}
+                      ? "注：犹豫查表越少越果断；清理旧规则指局面变化后主动撤销过时限制。"
+                      : "Fewer stalls = more decisive; Cleanup = actively retiring outdated constraints when conditions change."}
                   </span>
                 </div>
               </div>

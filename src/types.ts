@@ -197,6 +197,7 @@ export interface AdapterDataset {
     name: LocalizedText;
     shortName: LocalizedText;
     description: LocalizedText;
+    repoUrl?: string;
     status: "live" | "preview" | "planned";
     adapterVersions: string[];
     packs: Array<{

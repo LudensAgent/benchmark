@@ -54,18 +54,17 @@ export function BreakdownMatrix({ adapter, entries, lang, onSelectModel, onOpenC
 
   return (
     <>
-      {/* Band 6: Full Capability Breakdown Heatmap Matrix */}
+      {/* Full Capability Breakdown Heatmap Matrix */}
       {adapter.columnGroups.length > 0 && (
-        <section className="page-band alt" id="matrix">
+        <section className="page-band" id="matrix">
           <div className="container">
             <div className="sec-head">
               <div>
-                <div className="sec-kicker">05 · {lang === "zh" ? "全维度能力矩阵" : "CAPABILITY BREAKDOWN MATRIX"}</div>
-                <h2 className="sec-title">{lang === "zh" ? "各评测类目细分得分热力图" : "Per-Category Score Matrix"}</h2>
+                <h2 className="sec-title">{lang === "zh" ? "各题型细分得分" : "Score Breakdown by Category"}</h2>
                 <p className="sec-desc">
                   {lang === "zh"
-                    ? "无需展开表格即可一览所有模型在各个评测子项上的强弱分布；由当前 Adapter 数据契约自动生成。"
-                    : "At-a-glance distribution across every registered sub-category, dynamically generated from the active adapter schema."}
+                    ? "一眼查看各模型在所有评测子项上的强弱表现，点击任意行查看完整记录。"
+                    : "See each model's strengths and weaknesses across every evaluation category at a glance. Click any row for details."}
                 </p>
               </div>
             </div>
@@ -135,22 +134,21 @@ export function BreakdownMatrix({ adapter, entries, lang, onSelectModel, onOpenC
         </section>
       )}
 
-      {/* Band 7: Representative Real Case Tool-Call Evidence */}
+      {/* Representative Real Case Tool-Call Evidence */}
       {spotlightCases.length > 0 && (
         <section className="page-band" id="evidence">
           <div className="container">
             <div className="sec-head">
               <div>
-                <div className="sec-kicker">06 · {lang === "zh" ? "真实决策对照" : "LIVE DECISION EVIDENCE"}</div>
-                <h2 className="sec-title">{lang === "zh" ? "高分歧真实用例工具调用对比" : "Highest-Divergence Decision Frames"}</h2>
+                <h2 className="sec-title">{lang === "zh" ? "真实操作案例对比" : "Real Gameplay Examples"}</h2>
                 <p className="sec-desc">
                   {lang === "zh"
-                    ? "自动筛选各模型分差最大的代表性真实题目，直接呈现实际发出的工具调用而非抽象分数。"
-                    : "Automatically surfaced highest-spread cases showing exact tool calls issued by each model on identical prompts."}
+                    ? "自动挑出模型分差最大的真实局面，直接展示同一画面下不同模型实际发出的操作指令。"
+                    : "Highlights real situations with the widest score spread, showing the exact actions each model chose on the same screen."}
                 </p>
               </div>
               <button type="button" className="toggle-pill" onClick={onOpenCompare}>
-                {lang === "zh" ? "在对比页浏览全部题目 →" : "Inspect All Cases in Compare →"}
+                {lang === "zh" ? "在对比页查看全部题目 →" : "Compare All Cases →"}
               </button>
             </div>
 

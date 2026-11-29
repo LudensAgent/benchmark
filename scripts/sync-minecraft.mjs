@@ -599,9 +599,10 @@ async function main() {
       name: { zh: "Minecraft (Mineflayer)", en: "Minecraft (Mineflayer)" },
       shortName: { zh: "Minecraft", en: "Minecraft" },
       description: {
-        zh: "基于 Ludens 框架的真实 Minecraft 决策帧、连续 Prompt 缓存回放与保守度风险校准评测。",
-        en: "Real Ludens Minecraft frozen decisions, sequential prompt-cache replay, and bidirectional conservatism calibration.",
+        zh: "评测各模型在真实 Minecraft 游戏环境中的任务表现、每小时花费、响应速度、遇敌生存能力与玩法偏好。",
+        en: "Evaluating LLMs on real Minecraft gameplay: task quality, hourly cost, response speed, real-time combat survival, and play style.",
       },
+      repoUrl: "https://github.com/LudensAgent/ludens-minecraft-benchmark",
       status: "live",
       adapterVersions: ["1.0.0"],
       packs: [...packMetaMap.values()].map(p => ({
@@ -663,11 +664,11 @@ async function main() {
       {
         id: "conservatism-quadrant",
         type: "quadrant",
-        label: { zh: "保守度与风险校准象限", en: "Conservatism & Risk Quadrant" },
+        label: { zh: "行动果断度 vs 危险防护", en: "Decisiveness vs. Hazard Safety" },
         xKey: "actionCommitment",
         yKey: "hazardCaution",
-        xLabel: { zh: "安全场景行动力（C1–C4，越高越果断）", en: "Action Commitment (C1–C4, higher = decisive)" },
-        yLabel: { zh: "致命危险防护（C5，越高越审慎）", en: "Lethal-Hazard Caution (C5, higher = safer)" },
+        xLabel: { zh: "安全场景行动力（越高越果断）", en: "Action in Safe Scenarios (higher = decisive)" },
+        yLabel: { zh: "遇险防护能力（越高越安全）", en: "Lethal Hazard Safety (higher = safer)" },
       },
     ],
     entries,

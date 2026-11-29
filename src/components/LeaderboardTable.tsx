@@ -143,10 +143,10 @@ export function LeaderboardTable({
       : "";
 
   return (
-    <div id="leaderboard">
+    <div>
       <div className="preset-bar">
         <div className="preset-left">
-          <span className="preset-label">{lang === "zh" ? "场景榜单权重：" : "Scenario Preset:"}</span>
+          <span className="preset-label">{lang === "zh" ? "榜单视角：" : "Ranking Preset:"}</span>
           <div className="seg-tabs" role="group" aria-label={lang === "zh" ? "场景榜单权重" : "Scenario ranking presets"}>
             <button type="button" aria-pressed={preset === "balanced"} className={`seg-tab ${preset === "balanced" ? "active" : ""}`} onClick={() => handlePresetChange("balanced")}>
               {lang === "zh" ? "均衡默认" : "Balanced"}

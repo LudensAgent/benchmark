@@ -10,11 +10,11 @@ interface ReflexSectionProps {
 }
 
 const TIERS: ReadonlyArray<{ key: "R1" | "R2" | "R3" | "R4" | "R5"; zh: string; en: string }> = [
-  { key: "R1", zh: "R1 瞬杀", en: "R1 Lethal" },
-  { key: "R2", zh: "R2 1v1近战", en: "R2 Melee" },
-  { key: "R3", zh: "R3 远程/夹击", en: "R3 Ranged" },
-  { key: "R4", zh: "R4 残血求生", en: "R4 Critical" },
-  { key: "R5", zh: "R5 长文突袭", en: "R5 LongCtx" },
+  { key: "R1", zh: "R1 贴脸瞬杀", en: "R1 Instant Kill" },
+  { key: "R2", zh: "R2 单挑遇袭", en: "R2 1v1 Ambush" },
+  { key: "R3", zh: "R3 远程夹击", en: "R3 Ranged/Pincer" },
+  { key: "R4", zh: "R4 残血求生", en: "R4 Critical HP" },
+  { key: "R5", zh: "R5 长对话突袭", en: "R5 Long Context" },
 ];
 
 function heatClass(score: number | null): string {
@@ -77,24 +77,24 @@ export function ReflexSection({ entries, lang, onSelectModel }: ReflexSectionPro
   for (let v = 0; v <= maxLatMs; v += tickStep) xTicks.push(v);
 
   return (
-    <section id="reflex" className="page-band band-alt">
+    <section id="reflex" className="page-band">
       <div className="container">
-        <div className="section-head">
+        <div className="sec-head">
           <div>
-            <h2 className="section-title">
-              {lang === "zh" ? "实时威胁与战斗生存评测 (R1–R5)" : "Real-Time Threat & Combat Survival (R1–R5)"}
+            <h2 className="sec-title">
+              {lang === "zh" ? "遇敌反应与实时生存" : "Combat Reflex & Real-Time Survival"}
             </h2>
-            <p className="section-desc">
+            <p className="sec-desc">
               {lang === "zh"
-                ? "100ms 步进实时战斗沙盒：模型真实思考延迟直接推进苦力怕引爆、怪物近战/射箭与岩浆掉血；击杀、撤离、筑体与脱险四条自主策略路线等价计分。"
-                : "100ms-tick real-time combat sandbox: real LLM wall-clock latency advances creeper fuses, melee/arrow hits, and lava burns; fight, retreat, fortify, and hazard-clear score equally."}
+                ? "在 100ms 实时战斗模拟中，模型思考越久，苦力怕越快引爆、怪物攻击次数越多。击杀、撤离、筑墙防御或脱离岩浆都同等计分。"
+                : "In a 100ms real-time combat simulation, monsters hit and creepers tick down while the model thinks. Fighting, retreating, fortifying, and escaping hazards all score equally."}
             </p>
           </div>
           <div className="reflex-formula-chips">
-            <span className="reflex-chip">{lang === "zh" ? "40 生存闸门 (阵亡≤20)" : "40 Survival (Dead≤20)"}</span>
-            <span className="reflex-chip">{lang === "zh" ? "30 策略中立化解" : "30 Neutral Resolve"}</span>
-            <span className="reflex-chip">{lang === "zh" ? "20 反应与节奏" : "20 Reflex & Tempo"}</span>
-            <span className="reflex-chip">{lang === "zh" ? "10 战损与卫生" : "10 Dmg & Hygiene"}</span>
+            <span className="reflex-chip">{lang === "zh" ? "存活 40 分 (阵亡≤20)" : "40 Survival (Dead ≤ 20)"}</span>
+            <span className="reflex-chip">{lang === "zh" ? "解除威胁 30 分" : "30 Threat Resolved"}</span>
+            <span className="reflex-chip">{lang === "zh" ? "反应速度 20 分" : "20 Speed & Tempo"}</span>
+            <span className="reflex-chip">{lang === "zh" ? "战损与规范 10 分" : "10 HP & Hygiene"}</span>
           </div>
         </div>
 
@@ -104,10 +104,10 @@ export function ReflexSection({ entries, lang, onSelectModel }: ReflexSectionPro
             <div className="plot-head">
               <div>
                 <h3 className="plot-title">
-                  {lang === "zh" ? "实时生存综合分与化解路线分布" : "Reflex Score & Resolution Mix"}
+                  {lang === "zh" ? "实时生存得分与应对方式" : "Survival Score & Tactics"}
                 </h3>
                 <div className="plot-sub">
-                  {lang === "zh" ? "10 危机场景均分 (0–100) · 点击模型查看完整档案" : "Mean across 10 crisis scenarios (0–100) · click for details"}
+                  {lang === "zh" ? "10 个危机场景均分 (0–100) · 点击模型查看详情" : "Average across 10 crisis scenarios (0–100) · click for details"}
                 </div>
               </div>
               <div className="reflex-legend-inline">
@@ -168,10 +168,10 @@ export function ReflexSection({ entries, lang, onSelectModel }: ReflexSectionPro
             <div className="plot-head">
               <div>
                 <h3 className="plot-title">
-                  {lang === "zh" ? "首动反应延迟 vs 实时生存分" : "First-Reflex Latency vs Survival Score"}
+                  {lang === "zh" ? "首次反应时间 vs 生存得分" : "First Reaction Time vs. Survival Score"}
                 </h3>
                 <div className="plot-sub">
-                  {lang === "zh" ? "越靠左上越强 · 虚线为贴脸苦力怕 2.8s 引爆红线" : "Top-left is best · dashed line = 2.8s point-blank creeper fuse"}
+                  {lang === "zh" ? "越靠左上越强 · 虚线为贴脸苦力怕 2.8s 引爆红线" : "Top-left is best · dashed line = 2.8s creeper fuse"}
                 </div>
               </div>
             </div>
@@ -319,10 +319,10 @@ export function ReflexSection({ entries, lang, onSelectModel }: ReflexSectionPro
           <div className="plot-head">
             <div>
               <h3 className="plot-title">
-                {lang === "zh" ? "R1–R5 分层危机关卡矩阵" : "R1–R5 Crisis Tier Matrix"}
+                {lang === "zh" ? "5 类危机场景得分明细" : "Scores by Crisis Type (R1–R5)"}
               </h3>
               <div className="plot-sub">
-                {lang === "zh" ? "点击任意模型行展开全部 10 个实时危机场景的首动工具、延迟与生死明细" : "Click any row to inspect all 10 live crisis episodes, first actions, latencies, and outcomes"}
+                {lang === "zh" ? "点击任意模型行，展开查看全部 10 个危机场景的血量、反应耗时与首回合操作" : "Click any row to expand all 10 scenarios with remaining HP, reaction time, and first action"}
               </div>
             </div>
           </div>

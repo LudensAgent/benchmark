@@ -195,17 +195,104 @@ button, input, select { font: inherit; color: inherit; }
 }
 .ctrl-btn:hover { background: var(--fill); border-color: var(--line-strong); color: var(--ink); }
 
-/* Full-Bleed Editorial Benchmark Bands (NO Dashboard Card Soup!) */
+/* Clean Unified Canvas with Hairline Dividers (No Alternating Gray Bands) */
+.bench-shell {
+  max-width: 1520px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 188px minmax(0, 1fr);
+  align-items: start;
+}
+.side-toc {
+  position: sticky;
+  top: 54px;
+  max-height: calc(100vh - 54px);
+  overflow-y: auto;
+  padding: 24px 12px 24px 20px;
+  border-right: 1px solid var(--line);
+}
+.side-toc-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 10px 10px;
+}
+.side-toc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.side-toc-link {
+  display: block;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  padding: 6px 10px;
+  border-radius: 6px;
+  border-left: 2px solid transparent;
+  transition: color 120ms ease, background 120ms ease, border-color 120ms ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.side-toc-link:hover {
+  color: var(--ink);
+  background: var(--fill-subtle);
+}
+.side-toc-link.active {
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  border-left-color: var(--accent);
+  font-weight: 600;
+}
+.bench-content { min-width: 0; }
+
+@media (max-width: 1160px) {
+  .bench-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .side-toc {
+    position: sticky;
+    top: 54px;
+    z-index: 30;
+    max-height: none;
+    padding: 8px 20px;
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+    background: var(--canvas);
+    overflow-x: auto;
+  }
+  .side-toc-title { display: none; }
+  .side-toc-list {
+    flex-direction: row;
+    gap: 6px;
+  }
+  .side-toc-link {
+    border-left: none;
+    border: 1px solid var(--line);
+    padding: 4px 10px;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+  .side-toc-link.active {
+    border-color: var(--accent-border);
+  }
+}
+
 .page-band {
   width: 100%;
   border-bottom: 1px solid var(--line);
   background: var(--canvas);
+  scroll-margin-top: 64px;
 }
-.page-band.alt { background: var(--band); }
+.page-band.alt, .page-band.band-alt { background: var(--canvas); }
 .page-band:last-of-type { border-bottom: none; }
 
 .container {
-  max-width: 1380px;
+  max-width: 1320px;
   margin: 0 auto;
   padding: 26px 28px 34px;
 }
@@ -258,6 +345,26 @@ button, input, select { font: inherit; color: inherit; }
   transition: all 140ms ease;
 }
 .anchor-link:hover { border-color: var(--accent-border); color: var(--accent-ink); background: var(--accent-soft); }
+.repo-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  text-decoration: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  transition: all 140ms ease;
+  white-space: nowrap;
+}
+.repo-link-btn:hover {
+  border-color: var(--accent-border);
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+}
 
 /* Key Numbers Summary Strip (AA Inline Stat Bar — Hairline, Not Boxy KPI Cards) */
 .summary-strip {
