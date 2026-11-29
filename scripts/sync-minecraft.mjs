@@ -34,8 +34,14 @@ const defaultReflexDirs = [
 ];
 const traitExtractorPath = resolve(repoRoot, "..", "ludens-minecraft-benchmark", "src", "eval-core", "trait-extractor.ts");
 const pricingTablePath = resolve(repoRoot, "..", "ludens-minecraft-benchmark", "pricing", "pricing-table.json");
-const IDEAL_WORKING_CONTEXT_TOKENS = 12_000;
-const IDEAL_CACHE_HIT_RATIO = 0.98;
+// Grounded in live Ludens Minecraft telemetry (12,176 skill invocations + 12,843 LLM traces):
+// - Reliable skills + working skill__sequence/apply_batch drive ~16s (12-20s) game execution per LLM call
+//   (vs. 0s in back-to-back offline replay and 3.44s under fragile skills with instant fail bounces).
+// - Zero-failure runs spend 8.85K vs. 14.77K ETok/successful primitive (-40% retry/inspect_box tax).
+// - Steady prompt cache stabilizes at >=94% without failure-driven history churn.
+const RELIABLE_EXEC_SECONDS_PER_CALL = 16;
+const STEADY_NO_FAILURE_CACHE_HIT = 0.94;
+const NO_SKILL_FAILURE_RETRY_FACTOR = 8.85 / 14.77;
 
 function parseFlagDirs(name, fallbackDirs) {
   const idx = process.argv.indexOf(`--${name}`);
@@ -320,14 +326,19 @@ async function main() {
     let replayOkCalls = 0;
     let idealHourlySum = 0;
     let idealHourlyCount = 0;
-    let idealReplayTotalUsd = 0;
+    let steadyCallUsdSum = 0;
+    let steadyCallCount = 0;
     const rateEntry = pricingTable[s.target.model];
     const activeRate = s.target.serviceTier === "flex"
       ? (rateEntry?.flex ?? rateEntry?.standard)
       : rateEntry?.standard;
     for (const sl of replays) {
-      replayTotalUsd += (sl.estimatedHourlyUsd ?? 0) * (sl.activeHours ?? 0);
-      let sliceIdealUsd = 0;
+      const sliceActualUsd = (sl.estimatedHourlyUsd ?? 0) * (sl.activeHours ?? 0);
+      replayTotalUsd += sliceActualUsd;
+      const okSamples = [];
+      let sliceInputSum = 0;
+      let sliceCacheReadSum = 0;
+      let sliceLatencySecSum = 0;
       for (const sample of sl.samples ?? []) {
         if (!sample.error) replayOkCalls++;
         const u = sample.usage;
@@ -336,21 +347,39 @@ async function main() {
           reasoningOutputSum += u.outputTokens;
           reasoningSampleCount++;
         }
-        if (u && activeRate) {
-          const leanIn = Math.min(u.inputTokens ?? 0, IDEAL_WORKING_CONTEXT_TOKENS);
-          const outTok = u.outputTokens ?? 0;
-          sliceIdealUsd += (
-            leanIn * IDEAL_CACHE_HIT_RATIO * activeRate.cacheRead
-            + leanIn * (1 - IDEAL_CACHE_HIT_RATIO) * activeRate.cacheWrite
-            + outTok * activeRate.output
-          ) / 1e6;
+        if (!sample.error && u) {
+          okSamples.push(sample);
+          sliceInputSum += u.inputTokens ?? 0;
+          sliceCacheReadSum += u.cacheReadTokens ?? 0;
+          sliceLatencySecSum += (sample.latencyMs ?? 0) / 1000;
         }
       }
-      if (activeRate && (sl.activeHours ?? 0) > 0) {
-        const cappedSliceHourly = Math.min(sl.estimatedHourlyUsd ?? Infinity, sliceIdealUsd / sl.activeHours);
+      if (okSamples.length > 0) {
+        const actualSliceCallUsd = sliceActualUsd / okSamples.length;
+        const actualSliceHit = sliceInputSum > 0 ? sliceCacheReadSum / sliceInputSum : 0;
+        const targetHit = Math.max(actualSliceHit, STEADY_NO_FAILURE_CACHE_HIT);
+        let sliceSteadyUsdSum = 0;
+        if (activeRate) {
+          for (const sample of okSamples) {
+            const inTok = sample.usage.inputTokens ?? 0;
+            const outTok = sample.usage.outputTokens ?? 0;
+            sliceSteadyUsdSum += (
+              inTok * targetHit * activeRate.cacheRead
+              + inTok * (1 - targetHit) * activeRate.cacheWrite
+              + outTok * activeRate.output
+            ) / 1e6;
+          }
+        }
+        const steadyCallUsd = activeRate
+          ? Math.min(actualSliceCallUsd, sliceSteadyUsdSum / okSamples.length)
+          : actualSliceCallUsd;
+        const avgLlmSec = sliceLatencySecSum / okSamples.length;
+        const sliceIdealHourly = (3600 / (avgLlmSec + RELIABLE_EXEC_SECONDS_PER_CALL)) * steadyCallUsd;
+        const cappedSliceHourly = Math.min(sl.estimatedHourlyUsd ?? Infinity, sliceIdealHourly);
         idealHourlySum += cappedSliceHourly;
         idealHourlyCount++;
-        idealReplayTotalUsd += cappedSliceHourly * sl.activeHours;
+        steadyCallUsdSum += steadyCallUsd * okSamples.length;
+        steadyCallCount += okSamples.length;
       }
     }
     const stepsPerTurn = frozen.results.length > 0 ? +(validActionSteps / frozen.results.length).toFixed(2) : null;
@@ -362,8 +391,8 @@ async function main() {
     const idealHourlyUsd = idealHourlyCount > 0
       ? +Math.min(avgReplayHourlyUsd, idealHourlySum / idealHourlyCount).toFixed(2)
       : null;
-    const idealUsdPer100OkActions = idealHourlyCount > 0 && replayOkCalls > 0 && stepsPerTurn !== null && stepsPerTurn > 0 && usdPer100OkActions !== null
-      ? +Math.min(usdPer100OkActions, ((idealReplayTotalUsd / replayOkCalls) / stepsPerTurn) * 100).toFixed(2)
+    const idealUsdPer100OkActions = steadyCallCount > 0 && stepsPerTurn !== null && stepsPerTurn > 0 && usdPer100OkActions !== null
+      ? +Math.min(usdPer100OkActions, (((steadyCallUsdSum / steadyCallCount) * NO_SKILL_FAILURE_RETRY_FACTOR) / stepsPerTurn) * 100).toFixed(2)
       : null;
     const reasoningSharePct = reasoningSampleCount > 0 && reasoningOutputSum > 0
       ? +Math.min(100, (reasoningTokenSum / reasoningOutputSum) * 100).toFixed(1)

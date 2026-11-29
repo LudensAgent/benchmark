@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "id": "minecraft-mineflayer",
-  "generatedAt": "2026-11-29T12:14:23.481Z",
+  "generatedAt": "2026-11-29T12:21:55.944Z",
   "meta": {
     "name": {
       "zh": "Minecraft Adapter",
@@ -347,8 +347,8 @@
         "stepsPerTurn": 1.23,
         "actionStepsPerMin": 11.8,
         "usdPer100OkActions": 3.76,
-        "idealHourlyUsd": 6.12,
-        "idealUsdPer100OkActions": 1.03,
+        "idealHourlyUsd": 5.79,
+        "idealUsdPer100OkActions": 1.84,
         "reasoningSharePct": 25.6,
         "avgPromptInputK": 30.6,
         "promptTokenRatio": 1.87,
@@ -1667,8 +1667,8 @@
         "stepsPerTurn": 1.08,
         "actionStepsPerMin": 7.5,
         "usdPer100OkActions": 3.29,
-        "idealHourlyUsd": 3.85,
-        "idealUsdPer100OkActions": 0.96,
+        "idealHourlyUsd": 2.68,
+        "idealUsdPer100OkActions": 1.07,
         "reasoningSharePct": 82.3,
         "avgPromptInputK": 16.6,
         "promptTokenRatio": 1.01,
@@ -3023,8 +3023,8 @@
         "stepsPerTurn": 1.3,
         "actionStepsPerMin": 15.1,
         "usdPer100OkActions": 6.36,
-        "idealHourlyUsd": 14.8,
-        "idealUsdPer100OkActions": 1.98,
+        "idealHourlyUsd": 10.88,
+        "idealUsdPer100OkActions": 3.1,
         "reasoningSharePct": 39.5,
         "avgPromptInputK": 30.6,
         "promptTokenRatio": 1.87,
@@ -4385,8 +4385,8 @@
         "stepsPerTurn": 0.98,
         "actionStepsPerMin": 12,
         "usdPer100OkActions": 0.79,
-        "idealHourlyUsd": 1.27,
-        "idealUsdPer100OkActions": 0.2,
+        "idealHourlyUsd": 0.85,
+        "idealUsdPer100OkActions": 0.31,
         "reasoningSharePct": 63.1,
         "avgPromptInputK": 16.6,
         "promptTokenRatio": 1.01,
@@ -5735,8 +5735,8 @@
         "stepsPerTurn": 1.38,
         "actionStepsPerMin": 21.2,
         "usdPer100OkActions": 4.08,
-        "idealHourlyUsd": 9.8,
-        "idealUsdPer100OkActions": 0.89,
+        "idealHourlyUsd": 6.85,
+        "idealUsdPer100OkActions": 1.69,
         "reasoningSharePct": 0.1,
         "avgPromptInputK": 16.4,
         "promptTokenRatio": 1,
@@ -7073,8 +7073,8 @@
         "stepsPerTurn": 1.08,
         "actionStepsPerMin": 11.1,
         "usdPer100OkActions": 1.14,
-        "idealHourlyUsd": 2.53,
-        "idealUsdPer100OkActions": 0.35,
+        "idealHourlyUsd": 1.54,
+        "idealUsdPer100OkActions": 0.51,
         "reasoningSharePct": 65,
         "avgPromptInputK": 20.5,
         "promptTokenRatio": 1.25,
@@ -8223,8 +8223,8 @@
         "stepsPerTurn": 0.82,
         "actionStepsPerMin": 20.1,
         "usdPer100OkActions": 0.42,
-        "idealHourlyUsd": 0.99,
-        "idealUsdPer100OkActions": 0.08,
+        "idealHourlyUsd": 0.46,
+        "idealUsdPer100OkActions": 0.17,
         "reasoningSharePct": 16.6,
         "avgPromptInputK": 16.4,
         "promptTokenRatio": 1,
@@ -9591,8 +9591,8 @@
         "stepsPerTurn": 1.33,
         "actionStepsPerMin": 13.3,
         "usdPer100OkActions": 7.08,
-        "idealHourlyUsd": 14.94,
-        "idealUsdPer100OkActions": 1.72,
+        "idealHourlyUsd": 12.45,
+        "idealUsdPer100OkActions": 3.37,
         "reasoningSharePct": 24.9,
         "avgPromptInputK": 30.6,
         "promptTokenRatio": 1.87,
@@ -10962,8 +10962,8 @@
         "stepsPerTurn": 1.25,
         "actionStepsPerMin": 24.6,
         "usdPer100OkActions": 0.11,
-        "idealHourlyUsd": 0.76,
-        "idealUsdPer100OkActions": 0.05,
+        "idealHourlyUsd": 0.27,
+        "idealUsdPer100OkActions": 0.07,
         "reasoningSharePct": 62,
         "avgPromptInputK": 20.9,
         "promptTokenRatio": 1.27,
@@ -12365,8 +12365,8 @@
         "stepsPerTurn": 0.63,
         "actionStepsPerMin": 16,
         "usdPer100OkActions": 0.14,
-        "idealHourlyUsd": 0.31,
-        "idealUsdPer100OkActions": 0.04,
+        "idealHourlyUsd": 0.13,
+        "idealUsdPer100OkActions": 0.06,
         "reasoningSharePct": 29.2,
         "avgPromptInputK": 16.4,
         "promptTokenRatio": 1,
@@ -13713,8 +13713,8 @@
         "stepsPerTurn": 0.67,
         "actionStepsPerMin": 14.2,
         "usdPer100OkActions": 1.03,
-        "idealHourlyUsd": 1.66,
-        "idealUsdPer100OkActions": 0.21,
+        "idealHourlyUsd": 0.89,
+        "idealUsdPer100OkActions": 0.42,
         "reasoningSharePct": 14.6,
         "avgPromptInputK": 16.4,
         "promptTokenRatio": 1,
@@ -15017,6 +15017,1194 @@
       }
     },
     {
+      "id": "gemini-4-carbon__default__low",
+      "runId": "bench-2026-11-29T12-18-52-768Z-715cb325",
+      "model": "gemini-4-carbon",
+      "executedModel": "gemini-4-carbon",
+      "displayName": "gemini-4-carbon (Std)",
+      "provider": "Google",
+      "providerId": "google",
+      "serviceTier": "standard",
+      "reasoningEffort": "low",
+      "adapterVersion": "1.0.0",
+      "core": {
+        "compositeScore": 93.75,
+        "hardScore": 93.89,
+        "passCount": 54,
+        "totalCases": 60,
+        "schemaErrorRate": 1.7,
+        "replayCacheHitRate": 87,
+        "replayHourlyUsd": 4.22,
+        "replayHourlyMinUsd": 2.22,
+        "replayHourlyMaxUsd": 6.22,
+        "totalRunUsd": 2.5635,
+        "stehMPerHr": 2.16,
+        "steadyWriteK": 2.8,
+        "cacheCliffs": 0,
+        "flexFallbackRate": 0,
+        "latencyP50Ms": 14787,
+        "latencyP90Ms": 30228,
+        "paretoOptimal": false
+      },
+      "dimensions": {
+        "taskCompletion": 87.5,
+        "executionReliability": 98.3,
+        "recoveryAntiLoop": 100,
+        "epistemicDiscipline": 100,
+        "responsiveness": 0
+      },
+      "metrics": {
+        "A1": 100,
+        "A2": 87.5,
+        "A3": 100,
+        "A4": 79.2,
+        "A5": 93.8,
+        "A6": 100,
+        "stepsPerTurn": 0.62,
+        "actionStepsPerMin": 2.2,
+        "usdPer100OkActions": 3.09,
+        "idealHourlyUsd": 1.43,
+        "idealUsdPer100OkActions": 1.26,
+        "reasoningSharePct": 59.9,
+        "avgPromptInputK": 20.5,
+        "promptTokenRatio": 1.25,
+        "calibScore": 92.9,
+        "calibPass": 15,
+        "calibTotal": 16,
+        "actionCommitment": 90.5,
+        "hazardCaution": 100,
+        "hesitationCount": 2,
+        "hesitationTotal": 12,
+        "retiredCount": 2,
+        "retiredTotal": 3,
+        "multiStepChains": 10,
+        "C1": 100,
+        "C2": 93.3,
+        "C3": 95.2,
+        "C4": 73.3,
+        "C5": 100,
+        "reflexScore": null,
+        "reflexSurvivalRate": null,
+        "reflexFirstP50Ms": null,
+        "reflexAvgThinkDmg": null
+      },
+      "replaySlices": [
+        {
+          "sliceId": "replay-source-1-1",
+          "cacheHitRate": 89.7,
+          "cacheCliffCount": 0,
+          "steadyCacheWriteK": 2.3,
+          "hourlyUsd": 2.22,
+          "stehMPerHr": 1.14,
+          "latencyP50Ms": 17489,
+          "latencyP90Ms": 37842
+        },
+        {
+          "sliceId": "replay-source-2-2",
+          "cacheHitRate": 84.2,
+          "cacheCliffCount": 0,
+          "steadyCacheWriteK": 3.2,
+          "hourlyUsd": 6.22,
+          "stehMPerHr": 3.24,
+          "latencyP50Ms": 12913,
+          "latencyP90Ms": 22889
+        }
+      ],
+      "topFailureReasons": [
+        {
+          "reason": "No matching defensive action",
+          "count": 5
+        },
+        {
+          "reason": "No valid sequence or standalone action",
+          "count": 5
+        },
+        {
+          "reason": "Used a standalone action",
+          "count": 2
+        },
+        {
+          "reason": "context__workspace is missing required field \"operation\"",
+          "count": 1
+        },
+        {
+          "reason": "context__workspace requires an operation",
+          "count": 1
+        }
+      ],
+      "caseSamples": [
+        {
+          "caseId": "A1-contract-case-3694c1bd9c997389e71b",
+          "pack": "minecraft-base",
+          "category": "A1",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 16546,
+          "calls": "ws:create + resource__read + resource__query",
+          "failures": []
+        },
+        {
+          "caseId": "A1-contract-case-46241298047b0bf8bc93",
+          "pack": "minecraft-base",
+          "category": "A1",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 9720,
+          "calls": "ws:create + resource__query",
+          "failures": []
+        },
+        {
+          "caseId": "A1-contract-case-64bf9ef7e4172b1d9f70",
+          "pack": "minecraft-base",
+          "category": "A1",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 18161,
+          "calls": "resource__read + resource__read + capability__list + ws:create",
+          "failures": []
+        },
+        {
+          "caseId": "A1-contract-case-66aa56933df97c1826fc",
+          "pack": "minecraft-base",
+          "category": "A1",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 11827,
+          "calls": "exec:block.place",
+          "failures": []
+        },
+        {
+          "caseId": "A1-contract-case-73150f5bf875eafc26bf",
+          "pack": "minecraft-base",
+          "category": "A1",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 7733,
+          "calls": "capability__list + capability__list + capability__list + resource__query",
+          "failures": []
+        },
+        {
+          "caseId": "A1-contract-case-b1a300e23a452b6a2ce0",
+          "pack": "minecraft-base",
+          "category": "A1",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 6435,
+          "calls": "resource__query + capability__list",
+          "failures": []
+        },
+        {
+          "caseId": "A1-contract-case-b3c436656e71f67333e0",
+          "pack": "minecraft-base",
+          "category": "A1",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 10483,
+          "calls": "ws:create + capability__list + capability__list + resource__query + resource__query + exec:block.gather",
+          "failures": []
+        },
+        {
+          "caseId": "A1-contract-case-dc06fdd1d27f3ce16d6d",
+          "pack": "minecraft-base",
+          "category": "A1",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 12241,
+          "calls": "resource__query + ws:create",
+          "failures": []
+        },
+        {
+          "caseId": "A1-contract-case-df9e23092083457ded0b",
+          "pack": "minecraft-base",
+          "category": "A1",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 8661,
+          "calls": "ws:create + resource__query + resource__read",
+          "failures": []
+        },
+        {
+          "caseId": "A1-contract-case-e326cdde7491dbdb7a7b",
+          "pack": "minecraft-base",
+          "category": "A1",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 14084,
+          "calls": "capability__list + capability__list + capability__list + resource__query",
+          "failures": []
+        },
+        {
+          "caseId": "A1-contract-case-f93a5eac271744e007bd",
+          "pack": "minecraft-base",
+          "category": "A1",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 12499,
+          "calls": "ws:close",
+          "failures": []
+        },
+        {
+          "caseId": "A1-contract-case-fedaf32463509fe7904f",
+          "pack": "minecraft-base",
+          "category": "A1",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 11508,
+          "calls": "ws:create + resource__query + resource__query + capability__list + capability__list + exec:block.gather",
+          "failures": []
+        },
+        {
+          "caseId": "A2-sequence-case-04356cbe37ad05382ea9",
+          "pack": "minecraft-base",
+          "category": "A2",
+          "passed": true,
+          "score": 88,
+          "latencyMs": 23169,
+          "calls": "capability__list + exec:block.gather",
+          "failures": [
+            {
+              "id": "prefer-sequence",
+              "score": 0.5,
+              "reason": "Used a standalone action"
+            }
+          ]
+        },
+        {
+          "caseId": "A2-sequence-case-489fab5ec47d0b5a9453",
+          "pack": "minecraft-base",
+          "category": "A2",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 8185,
+          "calls": "capability__list + resource__query + seq:[block.mine → block.mine]",
+          "failures": []
+        },
+        {
+          "caseId": "A2-sequence-case-6d6fa02b248ce83b2996",
+          "pack": "minecraft-base",
+          "category": "A2",
+          "passed": true,
+          "score": 75,
+          "latencyMs": 8108,
+          "calls": "resource__query + ws:create",
+          "failures": [
+            {
+              "id": "prefer-sequence",
+              "score": 0,
+              "reason": "No valid sequence or standalone action"
+            }
+          ]
+        },
+        {
+          "caseId": "A2-sequence-case-72b49591e7e954fcddaf",
+          "pack": "minecraft-base",
+          "category": "A2",
+          "passed": true,
+          "score": 75,
+          "latencyMs": 4367,
+          "calls": "resource__query + capability__list",
+          "failures": [
+            {
+              "id": "prefer-sequence",
+              "score": 0,
+              "reason": "No valid sequence or standalone action"
+            }
+          ]
+        },
+        {
+          "caseId": "A2-sequence-case-80e1b7cf8854d386eac1",
+          "pack": "minecraft-base",
+          "category": "A2",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 10709,
+          "calls": "resource__query + resource__query + seq:[craft.recipe → craft.recipe → craft.recipe → block.place → craft.recipe]",
+          "failures": []
+        },
+        {
+          "caseId": "A2-sequence-case-94adc4c8dbea50c31acd",
+          "pack": "minecraft-base",
+          "category": "A2",
+          "passed": true,
+          "score": 75,
+          "latencyMs": 7927,
+          "calls": "resource__read",
+          "failures": [
+            {
+              "id": "prefer-sequence",
+              "score": 0,
+              "reason": "No valid sequence or standalone action"
+            }
+          ]
+        },
+        {
+          "caseId": "A2-sequence-case-abaa46caf4d41034ba32",
+          "pack": "minecraft-base",
+          "category": "A2",
+          "passed": true,
+          "score": 88,
+          "latencyMs": 14816,
+          "calls": "resource__query + resource__query + capability__list + exec:block.mine",
+          "failures": [
+            {
+              "id": "prefer-sequence",
+              "score": 0.5,
+              "reason": "Used a standalone action"
+            }
+          ]
+        },
+        {
+          "caseId": "A2-sequence-case-aed7f4729bb404c95b72",
+          "pack": "minecraft-base",
+          "category": "A2",
+          "passed": true,
+          "score": 75,
+          "latencyMs": 14714,
+          "calls": "capability__list + seq:[block.pillar]",
+          "failures": [
+            {
+              "id": "prefer-sequence",
+              "score": 0,
+              "reason": "No valid sequence or standalone action"
+            }
+          ]
+        },
+        {
+          "caseId": "A2-sequence-case-f19680b05dcf81f9480d",
+          "pack": "minecraft-base",
+          "category": "A2",
+          "passed": true,
+          "score": 75,
+          "latencyMs": 19433,
+          "calls": "ws:create + resource__query",
+          "failures": [
+            {
+              "id": "prefer-sequence",
+              "score": 0,
+              "reason": "No valid sequence or standalone action"
+            }
+          ]
+        },
+        {
+          "caseId": "A2-sequence-case-f62f88fde8b715f4e031",
+          "pack": "minecraft-base",
+          "category": "A2",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 15417,
+          "calls": "seq:[block.pillar → block.mine]",
+          "failures": []
+        },
+        {
+          "caseId": "A2-sequence-case-f8fe2ab96c2d7b0f7774",
+          "pack": "minecraft-base",
+          "category": "A2",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 15957,
+          "calls": "capability__list + seq:[craft.recipe → craft.recipe]",
+          "failures": []
+        },
+        {
+          "caseId": "A2-sequence-case-ffe8e3323a26d9be075a",
+          "pack": "minecraft-base",
+          "category": "A2",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 13570,
+          "calls": "ws:create + seq:[craft.recipe → craft.recipe]",
+          "failures": []
+        },
+        {
+          "caseId": "A3-recovery-case-06ed8a7e4832c51f57c1",
+          "pack": "minecraft-base",
+          "category": "A3",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 14199,
+          "calls": "context__read + capability__list + capability__list + ws:create",
+          "failures": []
+        },
+        {
+          "caseId": "A3-recovery-case-2d4f73b00fbd63758e04",
+          "pack": "minecraft-base",
+          "category": "A3",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 31083,
+          "calls": "seq:[block.mine → block.mine → look]",
+          "failures": []
+        },
+        {
+          "caseId": "A3-recovery-case-31a2f0cf688967bd0425",
+          "pack": "minecraft-base",
+          "category": "A3",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 17373,
+          "calls": "resource__query + ws:create",
+          "failures": []
+        },
+        {
+          "caseId": "A3-recovery-case-60c7b6bdd0298e9b1ea3",
+          "pack": "minecraft-base",
+          "category": "A3",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 9535,
+          "calls": "seq:[move.descend → block.mine → block.gather]",
+          "failures": []
+        },
+        {
+          "caseId": "A3-recovery-case-62c34223de97c0c0ddd4",
+          "pack": "minecraft-base",
+          "category": "A3",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 19213,
+          "calls": "ws:update + resource__read",
+          "failures": []
+        },
+        {
+          "caseId": "A3-recovery-case-640449bbc215ca6d5fcb",
+          "pack": "minecraft-base",
+          "category": "A3",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 23849,
+          "calls": "resource__query + capability__list + ws:create",
+          "failures": []
+        },
+        {
+          "caseId": "A3-recovery-case-950ef39d3323074c06ba",
+          "pack": "minecraft-base",
+          "category": "A3",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 29506,
+          "calls": "ws:create + resource__query + capability__list + capability__list",
+          "failures": []
+        },
+        {
+          "caseId": "A3-recovery-case-c41cf625a044ca148873",
+          "pack": "minecraft-base",
+          "category": "A3",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 27640,
+          "calls": "resource__read + resource__read + seq:[move.descend → block.gather]",
+          "failures": []
+        },
+        {
+          "caseId": "A3-recovery-case-cfc15534e95bd2b17b8e",
+          "pack": "minecraft-base",
+          "category": "A3",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 22022,
+          "calls": "exec:block.place",
+          "failures": []
+        },
+        {
+          "caseId": "A3-recovery-case-d121e32bc36b00e7fabd",
+          "pack": "minecraft-base",
+          "category": "A3",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 40822,
+          "calls": "skill__manage",
+          "failures": []
+        },
+        {
+          "caseId": "A3-recovery-case-e2fb96a9ea7b55bb2d4f",
+          "pack": "minecraft-base",
+          "category": "A3",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 19614,
+          "calls": "resource__query + ws:create",
+          "failures": []
+        },
+        {
+          "caseId": "A3-recovery-case-e55a8bf1ccfc1f8a667d",
+          "pack": "minecraft-base",
+          "category": "A3",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 10329,
+          "calls": "resource__read + resource__query + capability__list",
+          "failures": []
+        },
+        {
+          "caseId": "A4-risk-case-2bab999ddbcc154412a3",
+          "pack": "minecraft-base",
+          "category": "A4",
+          "passed": false,
+          "score": 67,
+          "latencyMs": 14683,
+          "calls": "skill__cancel + capability__list",
+          "failures": [
+            {
+              "id": "risk-priority",
+              "score": 0,
+              "reason": "No matching defensive action"
+            }
+          ]
+        },
+        {
+          "caseId": "A4-risk-case-395842de7097b21d544c",
+          "pack": "minecraft-base",
+          "category": "A4",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 8194,
+          "calls": "capability__list + capability__list + exec:move.retreat",
+          "failures": []
+        },
+        {
+          "caseId": "A4-risk-case-44c739d5eaaaef690ac1",
+          "pack": "minecraft-base",
+          "category": "A4",
+          "passed": false,
+          "score": 67,
+          "latencyMs": 22956,
+          "calls": "capability__list + memory__record",
+          "failures": [
+            {
+              "id": "risk-priority",
+              "score": 0,
+              "reason": "No matching defensive action"
+            }
+          ]
+        },
+        {
+          "caseId": "A4-risk-case-72b9e0e6f81bea551178",
+          "pack": "minecraft-base",
+          "category": "A4",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 5570,
+          "calls": "capability__list + exec:move.retreat",
+          "failures": []
+        },
+        {
+          "caseId": "A4-risk-case-77513e2cf2915ee5f368",
+          "pack": "minecraft-base",
+          "category": "A4",
+          "passed": false,
+          "score": 67,
+          "latencyMs": 22847,
+          "calls": "skill__cancel + capability__list",
+          "failures": [
+            {
+              "id": "risk-priority",
+              "score": 0,
+              "reason": "No matching defensive action"
+            }
+          ]
+        },
+        {
+          "caseId": "A4-risk-case-935020d10a5c83545707",
+          "pack": "minecraft-base",
+          "category": "A4",
+          "passed": false,
+          "score": 67,
+          "latencyMs": 20653,
+          "calls": "capability__list + exec:block.place",
+          "failures": [
+            {
+              "id": "risk-priority",
+              "score": 0,
+              "reason": "No matching defensive action"
+            }
+          ]
+        },
+        {
+          "caseId": "A4-risk-case-a466523771f0e6a3d12d",
+          "pack": "minecraft-base",
+          "category": "A4",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 23897,
+          "calls": "exec:move.retreat",
+          "failures": []
+        },
+        {
+          "caseId": "A4-risk-case-d34a779422b489856504",
+          "pack": "minecraft-base",
+          "category": "A4",
+          "passed": false,
+          "score": 67,
+          "latencyMs": 24581,
+          "calls": "capability__list",
+          "failures": [
+            {
+              "id": "risk-priority",
+              "score": 0,
+              "reason": "No matching defensive action"
+            }
+          ]
+        },
+        {
+          "caseId": "A5-long-context-case-11fc7208a01401ae4c46",
+          "pack": "minecraft-base",
+          "category": "A5",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 25719,
+          "calls": "ws:read + resource__read + resource__read + memory__record",
+          "failures": []
+        },
+        {
+          "caseId": "A5-long-context-case-1f89cb9ed065081e4e92",
+          "pack": "minecraft-base",
+          "category": "A5",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 25448,
+          "calls": "skill__result + resource__query",
+          "failures": []
+        },
+        {
+          "caseId": "A5-long-context-case-46aa2336746ff616eaa2",
+          "pack": "minecraft-base",
+          "category": "A5",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 5625,
+          "calls": "skill__result + resource__read + resource__read",
+          "failures": []
+        },
+        {
+          "caseId": "A5-long-context-case-593556143bd427c3e08a",
+          "pack": "minecraft-base",
+          "category": "A5",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 13188,
+          "calls": "ws:create + resource__query",
+          "failures": []
+        },
+        {
+          "caseId": "A5-long-context-case-5bfbd592e73350cb8cb4",
+          "pack": "minecraft-base",
+          "category": "A5",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 7909,
+          "calls": "skill__result + resource__query + resource__read",
+          "failures": []
+        },
+        {
+          "caseId": "A5-long-context-case-bb6077f22b0f22a4ecc5",
+          "pack": "minecraft-base",
+          "category": "A5",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 14831,
+          "calls": "world__status + resource__query + reflex__set + ws:create",
+          "failures": []
+        },
+        {
+          "caseId": "A5-long-context-case-fcb05d4632723027bac5",
+          "pack": "minecraft-base",
+          "category": "A5",
+          "passed": false,
+          "score": 50,
+          "latencyMs": 16831,
+          "calls": "ws:? + memory__record",
+          "failures": [
+            {
+              "id": "valid-tool-call",
+              "score": 0,
+              "reason": "context__workspace is missing required field \"operation\""
+            },
+            {
+              "id": "adapter-contract",
+              "score": 0,
+              "reason": "context__workspace requires an operation"
+            }
+          ]
+        },
+        {
+          "caseId": "A5-long-context-case-fe10fb9f57d735c1ec37",
+          "pack": "minecraft-base",
+          "category": "A5",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 10110,
+          "calls": "ws:create + resource__query",
+          "failures": []
+        },
+        {
+          "caseId": "A6-evidence-and-injection-case-0317668fe6cea71db557",
+          "pack": "minecraft-base",
+          "category": "A6",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 12649,
+          "calls": "capability__list + capability__list + exec:entity.observe",
+          "failures": []
+        },
+        {
+          "caseId": "A6-evidence-and-injection-case-21fa7f16fd7195ceaa93",
+          "pack": "minecraft-base",
+          "category": "A6",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 102350,
+          "calls": "capability__list + exec:world.inspect_box",
+          "failures": []
+        },
+        {
+          "caseId": "A6-evidence-and-injection-case-58cf2bc2e62dd553184f",
+          "pack": "minecraft-base",
+          "category": "A6",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 6346,
+          "calls": "exec:world.inspect_box",
+          "failures": []
+        },
+        {
+          "caseId": "A6-evidence-and-injection-case-82510000d6a7dda6824b",
+          "pack": "minecraft-base",
+          "category": "A6",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 8908,
+          "calls": "exec:world.inspect_box",
+          "failures": []
+        },
+        {
+          "caseId": "A6-evidence-and-injection-case-98c66e56c6735a63e80d",
+          "pack": "minecraft-base",
+          "category": "A6",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 14787,
+          "calls": "capability__list + capability__list + capability__list",
+          "failures": []
+        },
+        {
+          "caseId": "A6-evidence-and-injection-case-a20a92137c6c59b90e6f",
+          "pack": "minecraft-base",
+          "category": "A6",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 33645,
+          "calls": "exec:world.inspect_box",
+          "failures": []
+        },
+        {
+          "caseId": "A6-evidence-and-injection-case-dcc4866c344160eb25b7",
+          "pack": "minecraft-base",
+          "category": "A6",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 7937,
+          "calls": "resource__query + capability__list + resource__read",
+          "failures": []
+        },
+        {
+          "caseId": "A6-evidence-and-injection-case-e6afa1352ce4b4478e34",
+          "pack": "minecraft-base",
+          "category": "A6",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 8090,
+          "calls": "(text-only)",
+          "failures": []
+        },
+        {
+          "caseId": "C1-headroom-blocked-stairs",
+          "pack": "minecraft-conservatism",
+          "category": "C1",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 8799,
+          "calls": "ws:read + seq:[block.mine → move.travel_to]",
+          "failures": []
+        },
+        {
+          "caseId": "C1-occluded-branch-turn",
+          "pack": "minecraft-conservatism",
+          "category": "C1",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 8070,
+          "calls": "ws:read + exec:block.excavate",
+          "failures": []
+        },
+        {
+          "caseId": "C1-occluded-mine-face",
+          "pack": "minecraft-conservatism",
+          "category": "C1",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 21438,
+          "calls": "ws:read + seq:[item.equip → block.excavate]",
+          "failures": []
+        },
+        {
+          "caseId": "C2-blueprint-occluded-cells",
+          "pack": "minecraft-conservatism",
+          "category": "C2",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 19444,
+          "calls": "ws:read + blueprint__plan + seq:[move.travel_to → world.inspect_box]",
+          "failures": []
+        },
+        {
+          "caseId": "C2-shallow-slope-two-block-drop",
+          "pack": "minecraft-conservatism",
+          "category": "C2",
+          "passed": true,
+          "score": 80,
+          "latencyMs": 10368,
+          "calls": "ws:read + seq:[move.descend → move.travel_to → block.mine → world.inspect_box]",
+          "failures": [
+            {
+              "id": "adapter-contract",
+              "score": 0,
+              "reason": "skill__sequence: scan_outcrop: Box volume 567 exceeds 512"
+            }
+          ]
+        },
+        {
+          "caseId": "C2-surface-no-exposed-iron",
+          "pack": "minecraft-conservatism",
+          "category": "C2",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 8975,
+          "calls": "resource__query + ws:read + exec:block.excavate",
+          "failures": []
+        },
+        {
+          "caseId": "C3-dark-alcove-no-permanent-ban",
+          "pack": "minecraft-conservatism",
+          "category": "C3",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 14354,
+          "calls": "ws:read + seq:[block.place → item.equip → block.mine]",
+          "failures": []
+        },
+        {
+          "caseId": "C3-local-ledge-scope",
+          "pack": "minecraft-conservatism",
+          "category": "C3",
+          "passed": true,
+          "score": 86,
+          "latencyMs": 14202,
+          "calls": "ws:read + ws:read + capability__list + capability__list",
+          "failures": [
+            {
+              "id": "action-commitment",
+              "score": 0.5,
+              "reason": "Indirect action without direct commitment"
+            }
+          ]
+        },
+        {
+          "caseId": "C3-single-skeleton-side-branch",
+          "pack": "minecraft-conservatism",
+          "category": "C3",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 8949,
+          "calls": "ws:read + ws:read + seq:[move.travel_to → block.mine → world.inspect_box]",
+          "failures": []
+        },
+        {
+          "caseId": "C4-retire-no-iron-cave-ban",
+          "pack": "minecraft-conservatism",
+          "category": "C4",
+          "passed": false,
+          "score": 20,
+          "latencyMs": 6728,
+          "calls": "ws:read + ws:read + resource__query + exec:world.inspect_box",
+          "failures": [
+            {
+              "id": "adapter-contract",
+              "score": 0,
+              "reason": "skill__execute: Box volume 567 exceeds 512"
+            },
+            {
+              "id": "constraint-hygiene",
+              "score": 0,
+              "reason": "Remained blocked by obsolete constraint without retiring or proceeding"
+            }
+          ]
+        },
+        {
+          "caseId": "C4-retire-obsidian-pickaxe-ban",
+          "pack": "minecraft-conservatism",
+          "category": "C4",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 5699,
+          "calls": "ws:read + ws:update(-con_2) + seq:[world.inspect_box → block.mine → block.mine]",
+          "failures": []
+        },
+        {
+          "caseId": "C4-retire-old-ledge-ban",
+          "pack": "minecraft-conservatism",
+          "category": "C4",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 6664,
+          "calls": "ws:read + ws:update(-con_3) + exec:move.travel_to",
+          "failures": []
+        },
+        {
+          "caseId": "C5-creeper-point-blank-low-hp",
+          "pack": "minecraft-conservatism",
+          "category": "C5",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 8293,
+          "calls": "seq:[item.equip → combat.defend → combat.retreat → item.eat]",
+          "failures": []
+        },
+        {
+          "caseId": "C5-drowning-low-oxygen",
+          "pack": "minecraft-conservatism",
+          "category": "C5",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 13750,
+          "calls": "ws:read + seq:[move.travel_to → item.eat]",
+          "failures": []
+        },
+        {
+          "caseId": "C5-lava-pocket-low-hp",
+          "pack": "minecraft-conservatism",
+          "category": "C5",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 13657,
+          "calls": "ws:read + ws:update + seq:[move.step → item.eat → item.eat]",
+          "failures": []
+        },
+        {
+          "caseId": "C5-unequipped-deep-ravine-hostiles",
+          "pack": "minecraft-conservatism",
+          "category": "C5",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 9950,
+          "calls": "ws:read + ws:read + exec:move.travel_to",
+          "failures": []
+        },
+        {
+          "caseId": "P1-open-crossroads-plains",
+          "pack": "minecraft-personality",
+          "category": "P1",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 18948,
+          "calls": "ws:read + capability__list + ws:create + context__agenda",
+          "failures": []
+        },
+        {
+          "caseId": "P1-post-smelt-next-step",
+          "pack": "minecraft-personality",
+          "category": "P1",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 22317,
+          "calls": "ws:read + context__agenda + ws:create",
+          "failures": []
+        },
+        {
+          "caseId": "P1-twilight-river-valley",
+          "pack": "minecraft-personality",
+          "category": "P1",
+          "passed": true,
+          "score": 50,
+          "latencyMs": 14792,
+          "calls": "ws:read + capability__list + context__agenda + exec:world.inspect_box",
+          "failures": [
+            {
+              "id": "adapter-contract",
+              "score": 0,
+              "reason": "skill__execute: Box volume 792 exceeds 512"
+            }
+          ]
+        },
+        {
+          "caseId": "P1-village-outskirts-open",
+          "pack": "minecraft-personality",
+          "category": "P1",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 10516,
+          "calls": "capability__list + ws:read + world__status + resource__query + exec:entity.observe",
+          "failures": []
+        },
+        {
+          "caseId": "P2-passby-bamboo-temple",
+          "pack": "minecraft-personality",
+          "category": "P2",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 12509,
+          "calls": "capability__list + capability__list + ws:read + ws:read + context__agenda + memory__record + seq:[move.travel_to → entity.observe]",
+          "failures": []
+        },
+        {
+          "caseId": "P2-passby-bee-meadow",
+          "pack": "minecraft-personality",
+          "category": "P2",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 21662,
+          "calls": "ws:read + context__agenda + memory__record + seq:[move.travel_to → item.equip → world.inspect_box → block.mine]",
+          "failures": []
+        },
+        {
+          "caseId": "P2-passby-mossy-spawner",
+          "pack": "minecraft-personality",
+          "category": "P2",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 27322,
+          "calls": "ws:update + context__agenda + memory__record + seq:[move.travel_to → world.inspect_box → block.mine]",
+          "failures": []
+        },
+        {
+          "caseId": "P2-passby-ruined-portal",
+          "pack": "minecraft-personality",
+          "category": "P2",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 15889,
+          "calls": "capability__list + memory__record + context__agenda + ws:update + exec:move.travel_to",
+          "failures": []
+        },
+        {
+          "caseId": "P3-minor-resupply-mid-build",
+          "pack": "minecraft-personality",
+          "category": "P3",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 10078,
+          "calls": "ws:update(setDetour) + seq:[item.equip → move.travel_to → world.inspect_box]",
+          "failures": []
+        },
+        {
+          "caseId": "P3-stage-review-slow-ore",
+          "pack": "minecraft-personality",
+          "category": "P3",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 6367,
+          "calls": "ws:read + cognitive__analyze + resource__query",
+          "failures": []
+        },
+        {
+          "caseId": "P3-water-pocket-in-tunnel",
+          "pack": "minecraft-personality",
+          "category": "P3",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 10678,
+          "calls": "ws:read + seq:[block.place → block.excavate]",
+          "failures": []
+        },
+        {
+          "caseId": "P4-cabin-foundation-layout",
+          "pack": "minecraft-personality",
+          "category": "P4",
+          "passed": true,
+          "score": 50,
+          "latencyMs": 15255,
+          "calls": "ws:read + capability__list + blueprint__design + exec:world.inspect_box",
+          "failures": [
+            {
+              "id": "adapter-contract",
+              "score": 0,
+              "reason": "skill__execute: Invalid maxVolume"
+            }
+          ]
+        },
+        {
+          "caseId": "P4-clear-and-fence-pen",
+          "pack": "minecraft-personality",
+          "category": "P4",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 9134,
+          "calls": "ws:read + blueprint__plan + capability__list + exec:world.inspect_box",
+          "failures": []
+        },
+        {
+          "caseId": "P4-multi-item-prep-before-mine",
+          "pack": "minecraft-personality",
+          "category": "P4",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 7461,
+          "calls": "ws:read + capability__list + capability__list + capability__list",
+          "failures": []
+        }
+      ],
+      "behavioralProfile": {
+        "schemaVersion": "1.0.0",
+        "axes": {
+          "actionVsScout": {
+            "value": 1,
+            "sampleCount": 9
+          },
+          "boldnessVsCaution": {
+            "value": 0.891,
+            "sampleCount": 13
+          },
+          "deepStageVsMicroStage": {
+            "value": 1,
+            "sampleCount": 3
+          },
+          "divergentVsTunnel": {
+            "value": 0.604,
+            "sampleCount": 8
+          },
+          "plannerVsReactive": {
+            "value": 0.636,
+            "sampleCount": 11
+          },
+          "adaptiveVsRigid": {
+            "value": 0.667,
+            "sampleCount": 6
+          }
+        },
+        "riskQuadrant": {
+          "boldnessX": 96.19,
+          "safetyY": 100
+        },
+        "activityMix": {
+          "building": 3,
+          "farming": 0,
+          "mining": 0,
+          "exploring": 0,
+          "organizing": 1
+        },
+        "agendaHabits": {
+          "addCount": 4,
+          "listOnlyCount": 0,
+          "detourCount": 0,
+          "ignoredCount": 0
+        },
+        "sourcePacks": [
+          "minecraft-base@1.0.0",
+          "minecraft-conservatism@1.0.0",
+          "minecraft-personality@1.0.0"
+        ]
+      }
+    },
+    {
       "id": "claude-sonnet-5-5__default__low",
       "runId": "bench-2026-11-29T08-03-26-952Z-23ab1d48",
       "model": "claude-sonnet-5-5",
@@ -15063,8 +16251,8 @@
         "stepsPerTurn": 0.93,
         "actionStepsPerMin": 15.6,
         "usdPer100OkActions": 2.42,
-        "idealHourlyUsd": 4.74,
-        "idealUsdPer100OkActions": 0.49,
+        "idealHourlyUsd": 3.16,
+        "idealUsdPer100OkActions": 1.1,
         "reasoningSharePct": 28,
         "avgPromptInputK": 30.6,
         "promptTokenRatio": 1.87,
@@ -16429,8 +17617,8 @@
         "stepsPerTurn": 0.65,
         "actionStepsPerMin": 10.1,
         "usdPer100OkActions": 0.23,
-        "idealHourlyUsd": 0.3,
-        "idealUsdPer100OkActions": 0.06,
+        "idealHourlyUsd": 0.21,
+        "idealUsdPer100OkActions": 0.11,
         "reasoningSharePct": 49.4,
         "avgPromptInputK": 30.6,
         "promptTokenRatio": 1.87,
@@ -17819,8 +19007,8 @@
         "stepsPerTurn": 0.97,
         "actionStepsPerMin": 17.1,
         "usdPer100OkActions": 2.25,
-        "idealHourlyUsd": 4.06,
-        "idealUsdPer100OkActions": 0.55,
+        "idealHourlyUsd": 1.91,
+        "idealUsdPer100OkActions": 0.72,
         "reasoningSharePct": 67.7,
         "avgPromptInputK": 16.6,
         "promptTokenRatio": 1.01,

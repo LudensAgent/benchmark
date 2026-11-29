@@ -219,8 +219,8 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
       key: "hourlyUsd",
       zh: "每小时花费",
       en: "Hourly Cost",
-      subZh: "实柱 = 优化后理论下限（12k 上下文 + 98% 缓存，保留模型真实输出）；虚框 = 当前框架/Adapter 可优化开销",
-      subEn: "Solid bar = theoretical floor (12k context + 98% cache, real outputs); dashed = current framework/adapter overhead",
+      subZh: "实柱 = Skill 稳健执行理论下限（无失败弹回与排障重试，批量/序列正常跑通，单次决策驱动 16s 执行 + ≥94% 稳态缓存）；虚框 = 压测零间隔与失败溢价",
+      subEn: "Solid bar = reliable-skill floor (no fail/retry bounce, batch/sequence at 16s exec/call + ≥94% steady cache); dashed = zero-wait replay & failure overhead",
       lowerIsBetter: true,
       unitSuffix: "$/h",
       getValue: e => e.core.replayHourlyUsd,
@@ -254,8 +254,8 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
       key: "usdPer100",
       zh: "每 100 动作花费",
       en: "$ / 100 Actions",
-      subZh: "实柱 = 优化后理论下限（12k 上下文 + 98% 缓存）；虚框 = 当前框架/Adapter 可优化开销",
-      subEn: "Solid bar = theoretical floor (12k context + 98% cache); dashed = current framework/adapter overhead",
+      subZh: "实柱 = Skill 无失败重试理论下限（消除失败重试与排障查询 ~40% 损耗 + ≥94% 稳态缓存）；虚框 = 失败重试与缓存抖动溢价",
+      subEn: "Solid bar = zero-failure floor (eliminates ~40% skill-retry & diagnostic tax + ≥94% steady cache); dashed = retry & cache-churn overhead",
       lowerIsBetter: true,
       unitSuffix: "$",
       getValue: e => (typeof e.metrics.usdPer100OkActions === "number" ? e.metrics.usdPer100OkActions : null),
@@ -630,7 +630,7 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
                           {val !== null ? (
                             hasDashedOverhead && floorRectTop !== null && floorVal !== null ? (
                               <>
-                                {/* Dashed upper bar: current Ludens/Adapter reducible engineering overhead */}
+                                {/* Dashed upper bar: zero-wait replay & skill-failure retry overhead */}
                                 <rect
                                   x={x}
                                   y={barTop}
@@ -643,7 +643,7 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
                                   strokeWidth={1.3}
                                   strokeDasharray="4 2.5"
                                 />
-                                {/* Solid lower bar: theoretical cost floor after context + cache optimization */}
+                                {/* Solid lower bar: reliable-skill execution theoretical floor */}
                                 <rect
                                   x={x}
                                   y={floorRectTop}
@@ -769,11 +769,22 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
                       </div>
                       {typeof hover.entry.metrics.idealHourlyUsd === "number" && (
                         <div className="svg-tooltip-row">
-                          <span>{lang === "zh" ? "理论优化下限" : "Theoretical Floor"}</span>
+                          <span>{lang === "zh" ? "正常执行理论下限" : "Reliable-Skill Floor"}</span>
                           <strong style={{ color: "var(--positive)" }}>
                             ${hover.entry.metrics.idealHourlyUsd.toFixed(2)}/h
                             {hover.entry.core.replayHourlyUsd > 0
                               ? ` (-${Math.round((1 - hover.entry.metrics.idealHourlyUsd / hover.entry.core.replayHourlyUsd) * 100)}%)`
+                              : ""}
+                          </strong>
+                        </div>
+                      )}
+                      {typeof hover.entry.metrics.idealUsdPer100OkActions === "number" && (
+                        <div className="svg-tooltip-row">
+                          <span>{lang === "zh" ? "单百动作无失败下限" : "$/100 Act (No-Retry)"}</span>
+                          <strong style={{ color: "var(--positive)" }}>
+                            ${hover.entry.metrics.idealUsdPer100OkActions.toFixed(2)}
+                            {typeof hover.entry.metrics.usdPer100OkActions === "number" && hover.entry.metrics.usdPer100OkActions > 0
+                              ? ` (-${Math.round((1 - hover.entry.metrics.idealUsdPer100OkActions / hover.entry.metrics.usdPer100OkActions) * 100)}%)`
                               : ""}
                           </strong>
                         </div>
