@@ -1,11 +1,11 @@
 {
   "schemaVersion": "1.0.0",
   "id": "minecraft-mineflayer",
-  "generatedAt": "2026-11-29T12:03:48.100Z",
+  "generatedAt": "2026-11-29T12:06:08.225Z",
   "meta": {
     "name": {
-      "zh": "Minecraft (Mineflayer)",
-      "en": "Minecraft (Mineflayer)"
+      "zh": "Minecraft Adapter",
+      "en": "Minecraft Adapter"
     },
     "shortName": {
       "zh": "Minecraft",

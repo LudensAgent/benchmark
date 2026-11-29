@@ -596,7 +596,7 @@ async function main() {
     id: "minecraft-mineflayer",
     generatedAt,
     meta: {
-      name: { zh: "Minecraft (Mineflayer)", en: "Minecraft (Mineflayer)" },
+      name: { zh: "Minecraft Adapter", en: "Minecraft Adapter" },
       shortName: { zh: "Minecraft", en: "Minecraft" },
       description: {
         zh: "评测各模型在真实 Minecraft 游戏环境中的任务表现、每小时花费、响应速度、遇敌生存能力与玩法偏好。",

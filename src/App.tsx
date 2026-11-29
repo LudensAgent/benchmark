@@ -204,7 +204,7 @@ export function App() {
                 <div className="hero-compact">
                   <div>
                     <h1 className="page-title">
-                      {pickText(activeAdapter.meta.name, lang)} — {t.navLeaderboard}
+                      {pickText(activeAdapter.meta.name, lang)}
                     </h1>
                     <p className="page-desc">{pickText(activeAdapter.meta.description, lang)}</p>
                   </div>
