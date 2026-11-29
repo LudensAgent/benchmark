@@ -7,7 +7,7 @@ export function modelColor(entry: Pick<ModelEntry, "model" | "serviceTier" | "pr
   if (/terra/i.test(entry.model) && entry.serviceTier === "flex") return "var(--emerald)";
   if (/terra/i.test(entry.model)) return "var(--coral)";
   if (/luna/i.test(entry.model)) return "var(--lavender)";
-  if (/deepseek/i.test(entry.model) || /deepseek/i.test(entry.provider)) return "var(--gold)";
+  if (/deepseek/i.test(entry.model) || /deepseek/i.test(entry.provider)) return "#4D6BFE";
   if (/fable-5-2/i.test(entry.model)) return "#4F46E5";
   if (/fable-5-1/i.test(entry.model)) return "#9333EA";
   if (/opus-5-5/i.test(entry.model)) return "#0D9488";
