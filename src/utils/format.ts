@@ -38,6 +38,7 @@ export function formatLatencySec(ms: number): string {
 export function shortModelLabel(entry: ModelEntry): string {
   const short = entry.model
     .replace(/^gpt-/, "")
+    .replace(/^claude-/, "")
     .replace(/^DeepSeek-/i, "DS-");
   return `${short} (${entry.serviceTier === "flex" ? "flex" : "std"})`;
 }

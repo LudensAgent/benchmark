@@ -60,29 +60,73 @@ function renderPoint(
   );
 }
 
+function compactChartLabel(entry: ModelEntry): string {
+  const base = entry.model
+    .replace(/^gpt-/, "")
+    .replace(/^claude-/, "")
+    .replace(/^DeepSeek-V4\.1-Flash-1017$/i, "DS-V4.1-Flash");
+  return entry.serviceTier === "flex" ? `${base} (flex)` : base;
+}
+
 /**
- * Computes non-overlapping label placements for scatter plots.
- * Points sharing horizontal proximity push apart vertically (higher point above, lower point below),
- * while isolated points default above unless near the top plot boundary.
+ * Greedy 2D bounding-box label placement for dense multi-model scatter plots.
+ * Tests 10 candidate positions around each glyph against all glyph boxes, already-placed
+ * label boxes, and plot bounds to eliminate overlaps cleanly as model counts grow.
  */
-function placeScatterLabels(points: Array<{ id: string; cx: number; cy: number; W: number }>) {
-  const sorted = [...points].sort((a, b) => a.cx - b.cx);
-  const placements = new Map<string, { dx: number; dy: number; anchor: "start" | "middle" | "end"; leader: boolean }>();
-  for (let i = 0; i < sorted.length; i++) {
-    const p = sorted[i]!;
-    const neighbor = sorted.find(o => o.id !== p.id && Math.abs(o.cx - p.cx) < 95 && Math.abs(o.cy - p.cy) < 75);
-    let above: boolean;
-    if (neighbor) {
-      above = p.cy === neighbor.cy ? p.cx < neighbor.cx : p.cy < neighbor.cy;
-    } else {
-      above = p.cy > 62;
+function placeScatterLabels(
+  points: Array<{ id: string; cx: number; cy: number; label: string }>,
+  bounds: { left: number; right: number; top: number; bottom: number },
+) {
+  type Box = { x0: number; y0: number; x1: number; y1: number };
+  const placements = new Map<string, { x: number; y: number; anchor: "start" | "middle" | "end"; leader: boolean }>();
+  const placedBoxes: Box[] = [];
+  const glyphBoxes: Box[] = points.map(p => ({ x0: p.cx - 12, y0: p.cy - 12, x1: p.cx + 12, y1: p.cy + 12 }));
+
+  const overlapArea = (a: Box, b: Box) => {
+    const ox = Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0));
+    const oy = Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
+    return ox * oy;
+  };
+
+  const ordered = [...points].sort((a, b) => a.cy - b.cy || a.cx - b.cx);
+  for (const p of ordered) {
+    const w = p.label.length * 6.0 + 6;
+    const h = 13;
+    const candidates: Array<{ x: number; y: number; anchor: "start" | "middle" | "end"; leader: boolean; bias: number }> = [
+      { x: p.cx, y: p.cy - 15, anchor: "middle", leader: false, bias: 0 },
+      { x: p.cx, y: p.cy + 24, anchor: "middle", leader: false, bias: 2 },
+      { x: p.cx + 15, y: p.cy + 3, anchor: "start", leader: false, bias: 4 },
+      { x: p.cx - 15, y: p.cy + 3, anchor: "end", leader: false, bias: 4 },
+      { x: p.cx + 14, y: p.cy - 14, anchor: "start", leader: false, bias: 7 },
+      { x: p.cx - 14, y: p.cy - 14, anchor: "end", leader: false, bias: 7 },
+      { x: p.cx + 14, y: p.cy + 24, anchor: "start", leader: false, bias: 9 },
+      { x: p.cx - 14, y: p.cy + 24, anchor: "end", leader: false, bias: 9 },
+      { x: p.cx, y: p.cy - 27, anchor: "middle", leader: true, bias: 18 },
+      { x: p.cx, y: p.cy + 36, anchor: "middle", leader: true, bias: 18 },
+    ];
+
+    let best = candidates[0]!;
+    let bestBox: Box = { x0: p.cx - w / 2, y0: p.cy - 25, x1: p.cx + w / 2, y1: p.cy - 12 };
+    let bestCost = Number.POSITIVE_INFINITY;
+
+    for (const c of candidates) {
+      const x0 = c.anchor === "middle" ? c.x - w / 2 : c.anchor === "start" ? c.x : c.x - w;
+      const box: Box = { x0, y0: c.y - h + 2, x1: x0 + w, y1: c.y + 2 };
+      let cost = c.bias;
+      if (box.x0 < bounds.left) cost += (bounds.left - box.x0) * 140;
+      if (box.x1 > bounds.right) cost += (box.x1 - bounds.right) * 140;
+      if (box.y0 < bounds.top) cost += (bounds.top - box.y0) * 140;
+      if (box.y1 > bounds.bottom) cost += (box.y1 - bounds.bottom) * 140;
+      for (const gb of glyphBoxes) cost += overlapArea(box, gb) * 28;
+      for (const pb of placedBoxes) cost += overlapArea(box, pb) * 45;
+      if (cost < bestCost) {
+        bestCost = cost;
+        best = c;
+        bestBox = box;
+      }
     }
-    const nearLeft = p.cx < 72;
-    const nearRight = p.cx > p.W - 92;
-    const anchor = nearLeft ? "start" : nearRight ? "end" : "middle";
-    const dx = nearLeft ? 4 : nearRight ? -4 : 0;
-    const dy = above ? -16 : 24;
-    placements.set(p.id, { dx, dy, anchor, leader: false });
+    placedBoxes.push(bestBox);
+    placements.set(p.id, { x: best.x, y: best.y, anchor: best.anchor, leader: best.leader });
   }
   return placements;
 }
@@ -93,8 +137,8 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
   const [hover, setHover] = useState<HoverState | null>(null);
 
   const W = 580;
-  const H = 268;
-  const pad = { l: 52, r: 24, t: 22, b: 40 };
+  const H = 300;
+  const pad = { l: 52, r: 24, t: 26, b: 40 };
   const plotW = W - pad.l - pad.r;
   const plotH = H - pad.t - pad.b;
 
@@ -160,7 +204,11 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
             <div className="legend-items">
               {providersInChart.map(prov => (
                 <span key={prov} className="legend-item">
-                  <ProviderLogo provider={prov} size={15} color={/deepseek/i.test(prov) ? "var(--gold)" : "var(--accent)"} />
+                  <ProviderLogo
+                    provider={prov}
+                    size={15}
+                    color={/deepseek/i.test(prov) ? "var(--gold)" : /anthropic/i.test(prov) ? "#0D9488" : "var(--accent)"}
+                  />
                   {prov}
                 </span>
               ))}
@@ -185,8 +233,13 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
                   .sort((a, b) => a.core.replayHourlyUsd - b.core.replayHourlyUsd)
                   .map(e => `${xOf(e.core.replayHourlyUsd).toFixed(1)},${yOf(e.core.compositeScore).toFixed(1)}`)
                   .join(" ");
-                const coords = entries.map(e => ({ id: e.id, cx: xOf(e.core.replayHourlyUsd), cy: yOf(e.core.compositeScore), W }));
-                const labels = placeScatterLabels(coords);
+                const coords = entries.map(e => ({
+                  id: e.id,
+                  cx: xOf(e.core.replayHourlyUsd),
+                  cy: yOf(e.core.compositeScore),
+                  label: compactChartLabel(e),
+                }));
+                const labels = placeScatterLabels(coords, { left: pad.l + 2, right: W - 6, top: 8, bottom: H - pad.b - 2 });
 
                 return (
                   <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} style={{ width: "100%", height: "auto", display: "block" }}>
@@ -214,11 +267,11 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
                       const cx = xOf(entry.core.replayHourlyUsd);
                       const cy = yOf(entry.core.compositeScore);
                       const color = modelColor(entry);
-                      const lp = labels.get(entry.id) ?? { dx: 0, dy: -15, anchor: "middle" as const, leader: false };
+                      const lp = labels.get(entry.id) ?? { x: cx, y: cy - 15, anchor: "middle" as const, leader: false };
                       return (
                         <g key={entry.id}>
                           {lp.leader && (
-                            <line x1={cx} y1={cy} x2={cx + lp.dx} y2={cy + (lp.dy < 0 ? lp.dy + 6 : lp.dy - 11)} stroke={color} strokeWidth={1} opacity={0.45} />
+                            <line x1={cx} y1={cy} x2={lp.x} y2={lp.y < cy ? lp.y + 4 : lp.y - 10} stroke={color} strokeWidth={1} opacity={0.45} />
                           )}
                           {renderPoint(
                             entry, cx, cy, color, entry.core.paretoOptimal,
@@ -226,8 +279,8 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
                             () => setHover(null),
                             () => onSelectModel(entry),
                           )}
-                          <text x={cx + lp.dx} y={cy + lp.dy} textAnchor={lp.anchor} fontSize={11} fontWeight={600} fill="var(--ink)" style={{ pointerEvents: "none" }}>
-                            {shortModelLabel(entry)}
+                          <text x={lp.x} y={lp.y} textAnchor={lp.anchor} fontSize={10.5} fontWeight={600} fill="var(--ink)" style={{ pointerEvents: "none" }}>
+                            {compactChartLabel(entry)}
                           </text>
                         </g>
                       );
@@ -269,9 +322,9 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
                   id: e.id,
                   cx: xOf(latencyMetric === "p90" ? e.core.latencyP90Ms : e.core.latencyP50Ms),
                   cy: yOf(e.core.compositeScore),
-                  W,
+                  label: compactChartLabel(e),
                 }));
-                const labels = placeScatterLabels(coords);
+                const labels = placeScatterLabels(coords, { left: pad.l + 2, right: W - 6, top: 8, bottom: H - pad.b - 2 });
 
                 return (
                   <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} style={{ width: "100%", height: "auto", display: "block" }}>
@@ -297,11 +350,11 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
                       const cx = xOf(ms);
                       const cy = yOf(entry.core.compositeScore);
                       const color = modelColor(entry);
-                      const lp = labels.get(entry.id) ?? { dx: 0, dy: -15, anchor: "middle" as const, leader: false };
+                      const lp = labels.get(entry.id) ?? { x: cx, y: cy - 15, anchor: "middle" as const, leader: false };
                       return (
                         <g key={entry.id}>
                           {lp.leader && (
-                            <line x1={cx} y1={cy} x2={cx + lp.dx} y2={cy + (lp.dy < 0 ? lp.dy + 6 : lp.dy - 11)} stroke={color} strokeWidth={1} opacity={0.45} />
+                            <line x1={cx} y1={cy} x2={lp.x} y2={lp.y < cy ? lp.y + 4 : lp.y - 10} stroke={color} strokeWidth={1} opacity={0.45} />
                           )}
                           {renderPoint(
                             entry, cx, cy, color, true,
@@ -309,8 +362,8 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
                             () => setHover(null),
                             () => onSelectModel(entry),
                           )}
-                          <text x={cx + lp.dx} y={cy + lp.dy} textAnchor={lp.anchor} fontSize={11} fontWeight={600} fill="var(--ink)" style={{ pointerEvents: "none" }}>
-                            {shortModelLabel(entry)}
+                          <text x={lp.x} y={lp.y} textAnchor={lp.anchor} fontSize={10.5} fontWeight={600} fill="var(--ink)" style={{ pointerEvents: "none" }}>
+                            {compactChartLabel(entry)}
                           </text>
                         </g>
                       );
@@ -516,29 +569,37 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
                       <text x={pad.l + plotW / 2} y={H - 6} textAnchor="middle" fontSize={11} fill="var(--muted)">
                         {pickText(quadrantChart.xLabel, lang)}
                       </text>
-                      {valid.map((entry, idx) => {
-                        const xv = Number(entry.metrics[quadrantChart.xKey]);
-                        const yv = Number(entry.metrics[quadrantChart.yKey]);
-                        const overlapIdx = valid.slice(0, idx).filter(o => o.metrics[quadrantChart.xKey] === xv && o.metrics[quadrantChart.yKey] === yv).length;
-                        const cx = xOf(xv) + (overlapIdx ? overlapIdx * 16 : 0);
-                        const cy = yOf(yv);
-                        const color = modelColor(entry);
-                        const dy = overlapIdx ? 22 : -14;
-                        const anchor = cx > W - 140 ? "end" : cx < 110 ? "start" : "middle";
-                        return (
-                          <g key={entry.id}>
-                            {renderPoint(
-                              entry, cx, cy, color, true,
-                              () => setHover({ plotId: "quad", entry, xPct: (cx / W) * 100, yPx: Math.max(12, cy - 18) }),
-                              () => setHover(null),
-                              () => onSelectModel(entry),
-                            )}
-                            <text x={cx} y={cy + dy} textAnchor={anchor} fontSize={11} fontWeight={600} fill="var(--ink)" style={{ pointerEvents: "none" }}>
-                              {shortModelLabel(entry)}
-                            </text>
-                          </g>
-                        );
-                      })}
+                      {(() => {
+                        const qPoints = valid.map((entry, idx) => {
+                          const xv = Number(entry.metrics[quadrantChart.xKey]);
+                          const yv = Number(entry.metrics[quadrantChart.yKey]);
+                          const overlapIdx = valid.slice(0, idx).filter(o => o.metrics[quadrantChart.xKey] === xv && o.metrics[quadrantChart.yKey] === yv).length;
+                          const cx = Math.min(W - pad.r - 6, xOf(xv) - (overlapIdx % 2 === 1 ? Math.ceil(overlapIdx / 2) * 18 : 0) + (overlapIdx > 0 && overlapIdx % 2 === 0 ? Math.ceil(overlapIdx / 2) * 18 : 0));
+                          const cy = yOf(yv) + (overlapIdx >= 2 ? 12 : 0);
+                          return { entry, id: entry.id, cx, cy, label: compactChartLabel(entry) };
+                        });
+                        const qLabels = placeScatterLabels(qPoints, { left: pad.l + 2, right: W - 6, top: 24, bottom: H - pad.b - 2 });
+                        return qPoints.map(({ entry, cx, cy, label }) => {
+                          const color = modelColor(entry);
+                          const lp = qLabels.get(entry.id) ?? { x: cx, y: cy - 15, anchor: "middle" as const, leader: false };
+                          return (
+                            <g key={entry.id}>
+                              {lp.leader && (
+                                <line x1={cx} y1={cy} x2={lp.x} y2={lp.y < cy ? lp.y + 4 : lp.y - 10} stroke={color} strokeWidth={1} opacity={0.45} />
+                              )}
+                              {renderPoint(
+                                entry, cx, cy, color, true,
+                                () => setHover({ plotId: "quad", entry, xPct: (cx / W) * 100, yPx: Math.max(12, cy - 18) }),
+                                () => setHover(null),
+                                () => onSelectModel(entry),
+                              )}
+                              <text x={lp.x} y={lp.y} textAnchor={lp.anchor} fontSize={10.5} fontWeight={600} fill="var(--ink)" style={{ pointerEvents: "none" }}>
+                                {label}
+                              </text>
+                            </g>
+                          );
+                        });
+                      })()}
                     </svg>
                   );
                 })()}

@@ -10,19 +10,38 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const defaultBaseDir = resolve(repoRoot, "..", "ludens-minecraft-benchmark", "runs", "compare-5models-v1");
-const defaultConsDir = resolve(repoRoot, "..", "ludens-minecraft-benchmark", "runs", "conservatism-5models-v2");
-const defaultPersDir = resolve(repoRoot, "..", "ludens-minecraft-benchmark", "runs", "personality-5models-v1");
+const runsRoot = resolve(repoRoot, "..", "ludens-minecraft-benchmark", "runs");
+const defaultBaseDirs = [
+  resolve(runsRoot, "compare-5models-v1"),
+  resolve(runsRoot, "compare-claude-5models-v1"),
+];
+const defaultConsDirs = [
+  resolve(runsRoot, "conservatism-5models-v2"),
+  resolve(runsRoot, "conservatism-claude-5models-v1"),
+];
+const defaultPersDirs = [
+  resolve(runsRoot, "personality-5models-v1"),
+  resolve(runsRoot, "personality-claude-5models-v1"),
+];
 const traitExtractorPath = resolve(repoRoot, "..", "ludens-minecraft-benchmark", "src", "eval-core", "trait-extractor.ts");
+
+function parseFlagDirs(name, fallbackDirs) {
+  const idx = process.argv.indexOf(`--${name}`);
+  if (idx >= 0 && process.argv[idx + 1]) {
+    const dirs = process.argv[idx + 1].split(",").map(p => p.trim()).filter(Boolean).map(p => resolve(p));
+    if (dirs.length > 0) return dirs;
+  }
+  return fallbackDirs;
+}
 
 function parseFlag(name, fallback) {
   const idx = process.argv.indexOf(`--${name}`);
   return idx >= 0 && process.argv[idx + 1] ? resolve(process.argv[idx + 1]) : fallback;
 }
 
-const baseRunsDir = parseFlag("base-runs", defaultBaseDir);
-const consRunsDir = parseFlag("conservatism-runs", defaultConsDir);
-const persRunsDir = parseFlag("personality-runs", defaultPersDir);
+const baseRunsDirs = parseFlagDirs("base-runs", defaultBaseDirs);
+const consRunsDirs = parseFlagDirs("conservatism-runs", defaultConsDirs);
+const persRunsDirs = parseFlagDirs("personality-runs", defaultPersDirs);
 const outDataDir = parseFlag("out", join(repoRoot, "public", "data"));
 
 function canonicalModelLabel(model) {
@@ -99,15 +118,53 @@ function computeParetoIds(entries) {
   return nonDominated;
 }
 
+async function readRunsFromDirs(dirs) {
+  const all = [];
+  for (const dir of dirs) {
+    all.push(...await readRuns(dir));
+  }
+  // Keep only healthy runs (skip empty/aborted runs or runs where >20% of frozen or replay calls hit provider errors)
+  const healthy = all.filter(run => {
+    const rawPacks = run.details?.packs ?? run.details;
+    const packs = Array.isArray(rawPacks) ? rawPacks : [];
+    if (packs.length === 0) return false;
+    let frozenTotal = 0;
+    let frozenErrs = 0;
+    let rTotal = 0;
+    let rErrs = 0;
+    for (const pack of packs) {
+      const frozen = pack?.frozen?.results ?? [];
+      frozenTotal += frozen.length;
+      frozenErrs += frozen.filter(r => r.error).length;
+      const replays = pack?.replay ?? [];
+      for (const sl of replays) {
+        const samples = sl.samples ?? [];
+        rTotal += samples.length;
+        rErrs += samples.filter(s => s.error).length;
+      }
+    }
+    if (frozenTotal === 0 && rTotal === 0) return false;
+    if (frozenTotal > 0 && frozenErrs / frozenTotal > 0.2) return false;
+    if (rTotal > 0 && rErrs / rTotal > 0.2) return false;
+    return true;
+  });
+  // Deduplicate by target key keeping latest runId
+  const byKey = new Map();
+  for (const run of healthy.sort((a, b) => a.scorecard.runId.localeCompare(b.scorecard.runId))) {
+    byKey.set(entryKey(run.scorecard.target), run);
+  }
+  return [...byKey.values()];
+}
+
 async function main() {
   const { extractBehavioralProfileFromDetails } = await import(pathToFileURL(traitExtractorPath).href);
   const [baseRuns, consRuns, persRuns] = await Promise.all([
-    readRuns(baseRunsDir),
-    readRuns(consRunsDir),
-    readRuns(persRunsDir),
+    readRunsFromDirs(baseRunsDirs),
+    readRunsFromDirs(consRunsDirs),
+    readRunsFromDirs(persRunsDirs),
   ]);
   if (baseRuns.length === 0) {
-    throw new Error(`No base runs found in ${baseRunsDir}`);
+    throw new Error(`No healthy base runs found in ${baseRunsDirs.join(", ")}`);
   }
 
   const consByKey = new Map();
