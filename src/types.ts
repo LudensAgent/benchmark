@@ -28,7 +28,7 @@ export interface BenchmarkRegistry {
 export interface MetricColumnDef {
   key: string;
   label: LocalizedText;
-  format: "score" | "pct" | "usd" | "ms" | "int" | "ratio";
+  format: "score" | "pct" | "usd" | "ms" | "int" | "ratio" | "decimal" | "mult" | "k";
   denominator?: number;
   higherIsBetter: boolean;
 }

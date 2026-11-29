@@ -14,6 +14,7 @@ export function modelColor(entry: Pick<ModelEntry, "model" | "serviceTier" | "pr
   if (/sonnet-5-5/i.test(entry.model)) return "#E11D48";
   if (/haiku-5-5/i.test(entry.model)) return "#0284C7";
   if (/gemini-3\.8-flash/i.test(entry.model)) return "#2563EB";
+  if (/gemini-3\.5-flash/i.test(entry.model)) return "#0369A1";
   if (/gemini-3\.1-pro/i.test(entry.model)) return "#0891B2";
   if (/gemini-4-carbon/i.test(entry.model)) return "#1D4ED8";
   if (/gemini-4-argon/i.test(entry.model)) return "#0EA5E9";
@@ -34,6 +35,9 @@ export function formatMetric(value: number | null | undefined, format: MetricCol
     case "ms": return `${(value / 1000).toFixed(2)}s`;
     case "int": return String(Math.round(value));
     case "ratio": return denominator ? `${Math.round(value)}/${denominator}` : String(Math.round(value));
+    case "decimal": return value.toFixed(2);
+    case "mult": return `${value.toFixed(2)}×`;
+    case "k": return `${value.toFixed(1)}k`;
   }
 }
 

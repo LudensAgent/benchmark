@@ -396,12 +396,12 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
         <div className="container">
           <div className="sec-head">
             <div>
-              <div className="sec-kicker">02 · {lang === "zh" ? "经济性与延迟拆解" : "ECONOMICS, SPEED & CACHE"}</div>
-              <h2 className="sec-title">{lang === "zh" ? "小时成本区间、响应速度与缓存吞吐" : "Hourly Cost Range, Latency Distribution & Cache Throughput"}</h2>
+              <div className="sec-kicker">02 · {lang === "zh" ? "经济性、延迟与游玩效能" : "ECONOMICS, LATENCY & GAMEPLAY EFFICIENCY"}</div>
+              <h2 className="sec-title">{lang === "zh" ? "成本区间、响应速度、有效步速与 Token 开销" : "Cost Range, Latency, Action Throughput & Token Overhead"}</h2>
               <p className="sec-desc">
                 {lang === "zh"
-                  ? "所有费用与缓存指标均基于独立 Session 连续 2×30 次串行回放实测，排除并发预热干扰。"
-                  : "All cost and cache metrics come from isolated sequential 2×30 replay sessions to avoid warm-cache artifacts."}
+                  ? "上排基于 2×30 独立串行回放实测费用、延迟与缓存；下排基于相同 60 条游戏决策帧统计真实单位动作成本、思考税与同题 Tokenizer 膨胀倍数。"
+                  : "Top row measures isolated 2×30 sequential replay economics and cache; bottom row measures real action cost, reasoning tax, and prompt tokenizer efficiency across the same 60 gameplay turns."}
               </p>
             </div>
           </div>
@@ -508,6 +508,122 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
               </div>
             </div>
           </div>
+
+          {/* Row 2: Zero-cost LLM-under-Game-Adapter Gameplay Efficiency */}
+          {entries.some(e => typeof e.metrics.usdPer100OkActions === "number") && (() => {
+            const actionEntries = entries.filter(e => typeof e.metrics.usdPer100OkActions === "number");
+            const maxUsd100 = Math.max(...actionEntries.map(e => Number(e.metrics.usdPer100OkActions ?? 0)), 1);
+            const maxStepsMin = Math.max(...actionEntries.map(e => Number(e.metrics.actionStepsPerMin ?? 0)), 1);
+            const reasoningEntries = entries.filter(e => typeof e.metrics.reasoningSharePct === "number");
+            const tokEntries = entries.filter(e => typeof e.metrics.promptTokenRatio === "number");
+            const maxTokRatio = Math.max(...tokEntries.map(e => Number(e.metrics.promptTokenRatio ?? 1)), 1.5);
+            return (
+              <div className="plot-grid-3" style={{ marginTop: 16 }}>
+                {/* Bar Card 4: Cost per 100 Valid Actions & Action Steps/Min */}
+                <div className="plot-block">
+                  <div className="plot-head">
+                    <h3 className="plot-title">{lang === "zh" ? "每百次有效动作成本 & 步速" : "Cost / 100 Actions & Steps/Min"}</h3>
+                    <span className="plot-sub">{lang === "zh" ? "按单百动作成本升序" : "Cheapest per 100 actions"}</span>
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 11 }}>
+                    {[...actionEntries].sort((a, b) => Number(a.metrics.usdPer100OkActions) - Number(b.metrics.usdPer100OkActions)).map(entry => {
+                      const color = modelColor(entry);
+                      const usd100 = Number(entry.metrics.usdPer100OkActions ?? 0);
+                      const stepsMin = Number(entry.metrics.actionStepsPerMin ?? 0);
+                      const wCost = Math.max(4, (Math.log10(usd100 + 1) / Math.log10(maxUsd100 + 1)) * 100);
+                      const wSpeed = Math.max(4, (stepsMin / maxStepsMin) * 100);
+                      return (
+                        <div key={entry.id} tabIndex={0} role="button" onClick={() => onSelectModel(entry)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelectModel(entry); } }} style={{ cursor: "pointer" }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 4 }}>
+                            <span style={{ fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 6 }}>
+                              <ProviderLogo provider={entry.provider} size={14} color={color} />
+                              {shortModelLabel(entry)}
+                            </span>
+                            <span style={{ fontFamily: "var(--mono)" }}>
+                              <strong>${usd100.toFixed(2)}</strong>
+                              <span style={{ color: "var(--muted)", fontSize: 11 }}> · {stepsMin.toFixed(1)}/min</span>
+                            </span>
+                          </div>
+                          <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+                            <div style={{ height: 6, background: "var(--fill)", borderRadius: 3, overflow: "hidden" }}>
+                              <div style={{ width: `${wCost}%`, height: "100%", background: color, borderRadius: 3 }} />
+                            </div>
+                            <div style={{ height: 5, background: "var(--fill)", borderRadius: 3, overflow: "hidden" }}>
+                              <div style={{ width: `${wSpeed}%`, height: "100%", background: "var(--positive)", opacity: 0.55, borderRadius: 3 }} />
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Bar Card 5: Reasoning Token Overhead (Thinking Tax) */}
+                <div className="plot-block">
+                  <div className="plot-head">
+                    <h3 className="plot-title">{lang === "zh" ? "思考税（思考 / 总输出）" : "Reasoning Tax (Thinking Share)"}</h3>
+                    <span className="plot-sub">{lang === "zh" ? "越低越精炼" : "Lower = less overhead"}</span>
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 11 }}>
+                    {[...reasoningEntries].sort((a, b) => Number(a.metrics.reasoningSharePct) - Number(b.metrics.reasoningSharePct)).map(entry => {
+                      const color = modelColor(entry);
+                      const pct = Number(entry.metrics.reasoningSharePct ?? 0);
+                      const spt = Number(entry.metrics.stepsPerTurn ?? 0);
+                      return (
+                        <div key={entry.id} tabIndex={0} role="button" onClick={() => onSelectModel(entry)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelectModel(entry); } }} style={{ cursor: "pointer" }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 4 }}>
+                            <span style={{ fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 6 }}>
+                              <ProviderLogo provider={entry.provider} size={14} color={color} />
+                              {shortModelLabel(entry)}
+                            </span>
+                            <span style={{ fontFamily: "var(--mono)" }}>
+                              <strong>{pct.toFixed(1)}%</strong>
+                              <span style={{ color: "var(--muted)", fontSize: 11 }}> · {spt.toFixed(2)} {lang === "zh" ? "步/轮" : "st/t"}</span>
+                            </span>
+                          </div>
+                          <div style={{ height: 8, background: "var(--fill)", borderRadius: 4, overflow: "hidden" }}>
+                            <div style={{ width: `${Math.max(2, pct)}%`, height: "100%", background: color, borderRadius: 4 }} />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Bar Card 6: Same-Prompt Tokenizer Expansion */}
+                <div className="plot-block">
+                  <div className="plot-head">
+                    <h3 className="plot-title">{lang === "zh" ? "同题 Tokenizer 编码开销" : "Prompt Tokenizer Efficiency"}</h3>
+                    <span className="plot-sub">{lang === "zh" ? "相同 60 帧观测" : "Same 60 observations"}</span>
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 11 }}>
+                    {[...tokEntries].sort((a, b) => Number(a.metrics.promptTokenRatio) - Number(b.metrics.promptTokenRatio)).map(entry => {
+                      const color = modelColor(entry);
+                      const ratio = Number(entry.metrics.promptTokenRatio ?? 1);
+                      const avgK = Number(entry.metrics.avgPromptInputK ?? 0);
+                      return (
+                        <div key={entry.id} tabIndex={0} role="button" onClick={() => onSelectModel(entry)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelectModel(entry); } }} style={{ cursor: "pointer" }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 4 }}>
+                            <span style={{ fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 6 }}>
+                              <ProviderLogo provider={entry.provider} size={14} color={color} />
+                              {shortModelLabel(entry)}
+                            </span>
+                            <span style={{ fontFamily: "var(--mono)" }}>
+                              <strong>{ratio.toFixed(2)}×</strong>
+                              <span style={{ color: "var(--muted)", fontSize: 11 }}> ({avgK.toFixed(1)}k)</span>
+                            </span>
+                          </div>
+                          <div style={{ height: 8, background: "var(--fill)", borderRadius: 4, overflow: "hidden" }}>
+                            <div style={{ width: `${Math.max(8, (ratio / maxTokRatio) * 100)}%`, height: "100%", background: color, borderRadius: 4 }} />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       </section>
 

@@ -244,6 +244,68 @@ async function main() {
       ? +(replaySlices.reduce((acc, sl) => acc + sl.steadyCacheWriteK, 0) / replaySlices.length).toFixed(1)
       : 0;
 
+    // Zero-cost LLM-under-Game-Adapter gameplay efficiency metrics (offline from existing details.json)
+    let validActionSteps = 0;
+    let frozenLatencyMs = 0;
+    let frozenInputTokens = 0;
+    let frozenUsageCount = 0;
+    let reasoningTokenSum = 0;
+    let reasoningOutputSum = 0;
+    let reasoningSampleCount = 0;
+    for (const r of frozen.results) {
+      frozenLatencyMs += r.latencyMs ?? 0;
+      const u = r.response?.usage;
+      if (u) {
+        if (typeof u.inputTokens === "number" && u.inputTokens > 0) {
+          frozenInputTokens += u.inputTokens;
+          frozenUsageCount++;
+        }
+        if (typeof u.reasoningTokens === "number" && typeof u.outputTokens === "number") {
+          reasoningTokenSum += u.reasoningTokens;
+          reasoningOutputSum += u.outputTokens;
+          reasoningSampleCount++;
+        }
+      }
+      const ev = r.evaluation ?? r;
+      const contractFailed = (ev.checkerResults ?? []).some(
+        cr => (cr.id === "valid-tool-call" || cr.id === "adapter-contract") && cr.score < 1,
+      );
+      if (!r.error && !contractFailed) {
+        for (const call of r.response?.toolCalls ?? []) {
+          if (call.argumentsError) continue;
+          if (call.name === "skill__sequence" && Array.isArray(call.arguments?.steps)) {
+            validActionSteps += Math.max(1, call.arguments.steps.length);
+          } else if (call.name === "skill__execute" || call.name === "skill__queue_next") {
+            validActionSteps += 1;
+          }
+        }
+      }
+    }
+    let replayTotalUsd = 0;
+    let replayOkCalls = 0;
+    for (const sl of replays) {
+      replayTotalUsd += (sl.estimatedHourlyUsd ?? 0) * (sl.activeHours ?? 0);
+      for (const sample of sl.samples ?? []) {
+        if (!sample.error) replayOkCalls++;
+        const u = sample.usage;
+        if (u && typeof u.reasoningTokens === "number" && typeof u.outputTokens === "number") {
+          reasoningTokenSum += u.reasoningTokens;
+          reasoningOutputSum += u.outputTokens;
+          reasoningSampleCount++;
+        }
+      }
+    }
+    const stepsPerTurn = frozen.results.length > 0 ? +(validActionSteps / frozen.results.length).toFixed(2) : null;
+    const actionStepsPerMin = frozenLatencyMs > 0 ? +(validActionSteps / (frozenLatencyMs / 60_000)).toFixed(1) : null;
+    const avgReplayCallUsd = replayOkCalls > 0 ? replayTotalUsd / replayOkCalls : null;
+    const usdPer100OkActions = avgReplayCallUsd !== null && stepsPerTurn !== null && stepsPerTurn > 0
+      ? +((avgReplayCallUsd / stepsPerTurn) * 100).toFixed(2)
+      : null;
+    const reasoningSharePct = reasoningSampleCount > 0 && reasoningOutputSum > 0
+      ? +Math.min(100, (reasoningTokenSum / reasoningOutputSum) * 100).toFixed(1)
+      : null;
+    const avgPromptInputK = frozenUsageCount > 0 ? +(frozenInputTokens / frozenUsageCount / 1000).toFixed(1) : null;
+
     // Merge conservatism pack if present
     const consRun = consByKey.get(key);
     let consMetrics = {};
@@ -405,6 +467,12 @@ async function main() {
         A4: cats.A4 ? +(cats.A4.sum / cats.A4.total).toFixed(1) : null,
         A5: cats.A5 ? +(cats.A5.sum / cats.A5.total).toFixed(1) : null,
         A6: cats.A6 ? +(cats.A6.sum / cats.A6.total).toFixed(1) : null,
+        stepsPerTurn,
+        actionStepsPerMin,
+        usdPer100OkActions,
+        reasoningSharePct,
+        avgPromptInputK,
+        promptTokenRatio: null,
         ...consMetrics,
       },
       replaySlices,
@@ -414,9 +482,14 @@ async function main() {
     });
   }
 
+  const avgInputs = entries.map(e => e.metrics.avgPromptInputK).filter(v => typeof v === "number" && v > 0);
+  const minAvgInputK = avgInputs.length > 0 ? Math.min(...avgInputs) : null;
   const paretoSet = computeParetoIds(entries);
   for (const entry of entries) {
     entry.core.paretoOptimal = paretoSet.has(entry.id);
+    if (minAvgInputK && typeof entry.metrics.avgPromptInputK === "number" && entry.metrics.avgPromptInputK > 0) {
+      entry.metrics.promptTokenRatio = +(entry.metrics.avgPromptInputK / minAvgInputK).toFixed(2);
+    }
   }
   entries.sort((a, b) => b.core.compositeScore - a.core.compositeScore || a.core.replayHourlyUsd - b.core.replayHourlyUsd);
 
@@ -464,6 +537,18 @@ async function main() {
           { key: "hesitationCount", label: { zh: "犹豫查表", en: "Lookup Stall" }, format: "ratio", denominator: 12, higherIsBetter: false },
           { key: "retiredCount", label: { zh: "清旧约束", en: "Retire Old" }, format: "ratio", denominator: 3, higherIsBetter: true },
           { key: "multiStepChains", label: { zh: "多步链", en: "Chains" }, format: "int", higherIsBetter: true },
+        ],
+      },
+      {
+        id: "gameplay-efficiency",
+        label: { zh: "游玩效能（步速/思考/编码）", en: "Gameplay Efficiency" },
+        columns: [
+          { key: "usdPer100OkActions", label: { zh: "$/100 动作", en: "$/100 Actions" }, format: "usd", higherIsBetter: false },
+          { key: "actionStepsPerMin", label: { zh: "有效步速/分", en: "Steps / Min" }, format: "score", higherIsBetter: true },
+          { key: "stepsPerTurn", label: { zh: "步数/轮", en: "Steps / Turn" }, format: "decimal", higherIsBetter: true },
+          { key: "reasoningSharePct", label: { zh: "思考占比", en: "Reasoning %" }, format: "pct", higherIsBetter: false },
+          { key: "promptTokenRatio", label: { zh: "编码倍数", en: "Token Ratio" }, format: "mult", higherIsBetter: false },
+          { key: "avgPromptInputK", label: { zh: "均输入", en: "Avg Input" }, format: "k", higherIsBetter: false },
         ],
       },
     ],

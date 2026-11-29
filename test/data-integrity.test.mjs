@@ -47,6 +47,12 @@ test("registry and adapter datasets satisfy the multi-adapter schema and Pareto 
         && (other.core.compositeScore > entry.core.compositeScore || other.core.replayHourlyUsd < entry.core.replayHourlyUsd),
       );
       assert.equal(entry.core.paretoOptimal, !dominated, `Pareto flag mismatch for ${entry.id}`);
+      assert.ok(typeof entry.metrics.usdPer100OkActions === "number" && entry.metrics.usdPer100OkActions >= 0, `Invalid usdPer100OkActions for ${entry.id}`);
+      assert.ok(typeof entry.metrics.actionStepsPerMin === "number" && entry.metrics.actionStepsPerMin >= 0, `Invalid actionStepsPerMin for ${entry.id}`);
+      assert.ok(typeof entry.metrics.promptTokenRatio === "number" && entry.metrics.promptTokenRatio >= 1, `Invalid promptTokenRatio for ${entry.id}`);
+      if (entry.metrics.reasoningSharePct !== null) {
+        assert.ok(typeof entry.metrics.reasoningSharePct === "number" && entry.metrics.reasoningSharePct >= 0 && entry.metrics.reasoningSharePct <= 100, `Invalid reasoningSharePct for ${entry.id}`);
+      }
       if (entry.behavioralProfile) {
         const expectedAxes = [
           "actionVsScout",
