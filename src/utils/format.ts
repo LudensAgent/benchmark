@@ -13,6 +13,12 @@ export function modelColor(entry: Pick<ModelEntry, "model" | "serviceTier" | "pr
   if (/opus-5-5/i.test(entry.model)) return "#0D9488";
   if (/sonnet-5-5/i.test(entry.model)) return "#E11D48";
   if (/haiku-5-5/i.test(entry.model)) return "#0284C7";
+  if (/gemini-3\.8-flash/i.test(entry.model)) return "#2563EB";
+  if (/gemini-3\.1-pro/i.test(entry.model)) return "#0891B2";
+  if (/gemini-4-carbon/i.test(entry.model)) return "#1D4ED8";
+  if (/gemini-4-argon/i.test(entry.model)) return "#0EA5E9";
+  if (/gemini-4-neon/i.test(entry.model)) return "#7C3AED";
+  if (/gemini-4-hydrogen/i.test(entry.model)) return "#059669";
   let hash = 0;
   const key = `${entry.provider}:${entry.model}:${entry.serviceTier}`;
   for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
@@ -39,6 +45,8 @@ export function shortModelLabel(entry: ModelEntry): string {
   const short = entry.model
     .replace(/^gpt-/, "")
     .replace(/^claude-/, "")
+    .replace(/^gemini-/, "gem-")
+    .replace(/-preview$/i, "")
     .replace(/^DeepSeek-/i, "DS-");
   return `${short} (${entry.serviceTier === "flex" ? "flex" : "std"})`;
 }

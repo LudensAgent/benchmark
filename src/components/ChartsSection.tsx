@@ -64,6 +64,8 @@ function compactChartLabel(entry: ModelEntry): string {
   const base = entry.model
     .replace(/^gpt-/, "")
     .replace(/^claude-/, "")
+    .replace(/^gemini-/, "gem-")
+    .replace(/-preview$/i, "")
     .replace(/^DeepSeek-V4\.1-Flash-1017$/i, "DS-V4.1-Flash");
   return entry.serviceTier === "flex" ? `${base} (flex)` : base;
 }
@@ -207,7 +209,12 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
                   <ProviderLogo
                     provider={prov}
                     size={15}
-                    color={/deepseek/i.test(prov) ? "var(--gold)" : /anthropic/i.test(prov) ? "#0D9488" : "var(--accent)"}
+                    color={
+                      /deepseek/i.test(prov) ? "var(--gold)"
+                        : /anthropic/i.test(prov) ? "#0D9488"
+                          : /google|gemini/i.test(prov) ? "#2563EB"
+                            : "var(--accent)"
+                    }
                   />
                   {prov}
                 </span>

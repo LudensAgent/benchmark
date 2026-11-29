@@ -14,14 +14,20 @@ const runsRoot = resolve(repoRoot, "..", "ludens-minecraft-benchmark", "runs");
 const defaultBaseDirs = [
   resolve(runsRoot, "compare-5models-v1"),
   resolve(runsRoot, "compare-claude-5models-v1"),
+  resolve(runsRoot, "compare-gemini-v1"),
+  resolve(runsRoot, "compare-gemini-4models-v1"),
 ];
 const defaultConsDirs = [
   resolve(runsRoot, "conservatism-5models-v2"),
   resolve(runsRoot, "conservatism-claude-5models-v1"),
+  resolve(runsRoot, "conservatism-gemini-v1"),
+  resolve(runsRoot, "conservatism-gemini-4models-v1"),
 ];
 const defaultPersDirs = [
   resolve(runsRoot, "personality-5models-v1"),
   resolve(runsRoot, "personality-claude-5models-v1"),
+  resolve(runsRoot, "personality-gemini-v1"),
+  resolve(runsRoot, "personality-gemini-4models-v1"),
 ];
 const traitExtractorPath = resolve(repoRoot, "..", "ludens-minecraft-benchmark", "src", "eval-core", "trait-extractor.ts");
 
