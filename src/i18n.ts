@@ -76,7 +76,7 @@ export const dict = {
   },
   en: {
     brand: "Ludens Benchmark",
-    navLeaderboard: "Leaderboards",
+    navLeaderboard: "Leaderboard",
     navOverview: "Cross-Adapter Index",
     navCompare: "Compare",
     themeLight: "Light",

@@ -181,6 +181,75 @@ button, input, select { font: inherit; color: inherit; }
 .nav-tab:hover { color: var(--ink); }
 .nav-tab.active { color: var(--accent-ink); border-bottom-color: var(--accent); font-weight: 600; }
 
+.nav-dropdown {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 54px;
+}
+.nav-dropdown-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.nav-dropdown-chevron {
+  transition: transform 140ms ease;
+  opacity: 0.78;
+}
+.nav-dropdown-chevron.open { transform: rotate(180deg); }
+.nav-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 228px;
+  padding: 6px;
+  background: var(--panel-elevated);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.nav-dropdown-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+.nav-dropdown-item:hover { background: var(--fill); }
+.nav-dropdown-item.selected {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.nav-dropdown-item-meta {
+  font-size: 11.5px;
+  font-family: var(--mono);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.nav-dropdown-item.selected .nav-dropdown-item-meta { color: var(--accent-ink); }
+.nav-dropdown-hint {
+  margin-top: 4px;
+  padding: 6px 10px 4px;
+  border-top: 1px solid var(--line);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
 .nav-controls { display: flex; align-items: center; gap: 8px; }
 .ctrl-btn {
   border: 1px solid var(--line);
@@ -451,6 +520,14 @@ button, input, select { font: inherit; color: inherit; }
 }
 .plot-title { margin: 0; font-size: 14px; font-weight: 700; color: var(--ink); }
 .plot-sub { font-size: 11.5px; color: var(--muted); }
+.plot-note {
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
 
 .seg-tabs {
   display: inline-flex;
@@ -527,13 +604,6 @@ button, input, select { font: inherit; color: inherit; }
   color: var(--ink);
   font-size: 12px;
   cursor: pointer;
-}
-.select-adapter {
-  border-color: var(--accent-border);
-  background: var(--accent-soft);
-  color: var(--accent-ink);
-  font-weight: 600;
-  padding-right: 12px;
 }
 .toggle-pill {
   height: 32px;

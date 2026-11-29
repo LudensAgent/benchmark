@@ -157,8 +157,11 @@ export function App() {
         lang={lang}
         theme={theme}
         view={view}
+        adapters={registry?.adapters ?? []}
+        activeAdapterId={activeAdapterId}
         compareCount={compareIds.length}
         onChangeView={setView}
+        onSelectAdapter={openAdapter}
         onToggleLang={() => setLang(l => (l === "zh" ? "en" : "zh"))}
         onToggleTheme={() => setTheme(th => (th === "light" ? "dark" : "light"))}
       />
@@ -263,9 +266,6 @@ export function App() {
                 )}
 
                 <LeaderboardTable
-                  adapters={registry.adapters}
-                  activeAdapterId={activeAdapterId}
-                  onSelectAdapter={openAdapter}
                   adapter={activeAdapter}
                   entries={filteredEntries}
                   lang={lang}

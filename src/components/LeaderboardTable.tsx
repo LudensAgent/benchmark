@@ -1,13 +1,10 @@
 import { useMemo, useState } from "react";
 import { dict, pickText } from "../i18n";
-import type { AdapterDataset, Lang, ModelEntry, RegistryAdapterItem } from "../types";
+import type { AdapterDataset, Lang, ModelEntry } from "../types";
 import { formatLatencySec, formatMetric, modelColor } from "../utils/format";
 import { ProviderLogo } from "./ProviderLogo";
 
 interface LeaderboardTableProps {
-  adapters: RegistryAdapterItem[];
-  activeAdapterId: string;
-  onSelectAdapter: (id: string) => void;
   adapter: AdapterDataset;
   entries: ModelEntry[];
   lang: Lang;
@@ -61,9 +58,6 @@ function sortValue(entry: ModelEntry, key: SortKey, preset: ScoringPreset): numb
 }
 
 export function LeaderboardTable({
-  adapters,
-  activeAdapterId,
-  onSelectAdapter,
   adapter,
   entries,
   lang,
@@ -164,19 +158,6 @@ export function LeaderboardTable({
 
       <div className="table-toolbar">
         <div className="filter-row">
-          <select
-            className="select-input select-adapter"
-            value={activeAdapterId}
-            onChange={e => onSelectAdapter(e.target.value)}
-            aria-label={t.adapterLabel}
-          >
-            {adapters.map(item => (
-              <option key={item.id} value={item.id}>
-                {lang === "zh" ? "环境：" : "Env: "}
-                {pickText(item.name, lang)} ({item.entryCount})
-              </option>
-            ))}
-          </select>
           <input
             type="search"
             className="search-input"

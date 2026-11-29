@@ -498,6 +498,11 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
                   <div className="svg-tooltip-row"><span>P90</span><strong>{formatLatencySec(hover.entry.core.latencyP90Ms)}</strong></div>
                 </div>
               )}
+              <p className="plot-note">
+                {lang === "zh"
+                  ? "注：响应延迟为评测时段内对应 API 通道（含网关路由与上游排队）的实测端到端耗时，会随服务商实时负载、区域节点及时段波动，仅供参考。"
+                  : "Note: Latency reflects measured end-to-end API response time during the evaluation window (including gateway routing and upstream queuing) and varies with live provider load and region."}
+              </p>
             </div>
           </div>
         </div>
@@ -820,6 +825,13 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
                 </div>
               );
             })()}
+            {econMetric === "latencyP90" && (
+              <p className="plot-note">
+                {lang === "zh"
+                  ? "注：响应延迟受评测时 API 实时负载、上游排队与代理线路影响，不同时间段复测可能存在波动，仅供参考。"
+                  : "Note: Latency reflects live API load, upstream queuing, and routing at evaluation time and may vary across time windows."}
+              </p>
+            )}
           </div>
         </div>
       </section>
