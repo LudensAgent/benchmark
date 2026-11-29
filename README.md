@@ -14,6 +14,14 @@ A standalone, schema-driven static benchmark website for comparing LLM models ru
 npm install
 npm run sync:minecraft   # sync runs from ../ludens-minecraft-benchmark/runs
 npm run dev              # start local dev server
-npm run build            # typecheck + build static dist/ for GitHub Pages / Cloudflare Pages
+npm run build            # typecheck + build static dist/ for GitHub Pages
 npm test                 # verify dataset schema and Pareto invariants
 ```
+
+## GitHub Pages Deployment (`benchmark.ludensagent.com`)
+
+Pushing to `main` (or manually running `.github/workflows/deploy-pages.yml`) automatically runs `npm ci`, `npm test`, `npm run build`, and deploys `dist/` to GitHub Pages.
+
+1. In GitHub repository **Settings → Pages**, set **Source** to **GitHub Actions**.
+2. Add a DNS `CNAME` record for `benchmark` pointing to `<your-github-user-or-org>.github.io`.
+3. `public/CNAME` is bundled into `dist/CNAME` on every build so `benchmark.ludensagent.com` remains bound automatically; enable **Enforce HTTPS** once DNS propagates.

@@ -7,11 +7,13 @@
 import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const defaultBaseDir = resolve(repoRoot, "..", "ludens-minecraft-benchmark", "runs", "compare-5models-v1");
 const defaultConsDir = resolve(repoRoot, "..", "ludens-minecraft-benchmark", "runs", "conservatism-5models-v2");
+const defaultPersDir = resolve(repoRoot, "..", "ludens-minecraft-benchmark", "runs", "personality-5models-v1");
+const traitExtractorPath = resolve(repoRoot, "..", "ludens-minecraft-benchmark", "src", "eval-core", "trait-extractor.ts");
 
 function parseFlag(name, fallback) {
   const idx = process.argv.indexOf(`--${name}`);
@@ -20,7 +22,13 @@ function parseFlag(name, fallback) {
 
 const baseRunsDir = parseFlag("base-runs", defaultBaseDir);
 const consRunsDir = parseFlag("conservatism-runs", defaultConsDir);
+const persRunsDir = parseFlag("personality-runs", defaultPersDir);
 const outDataDir = parseFlag("out", join(repoRoot, "public", "data"));
+
+function canonicalModelLabel(model) {
+  if (model === "deepseek-flash") return "DeepSeek-V4.1-Flash-1017";
+  return model;
+}
 
 function providerLabel(providerId, model) {
   if (/deepseek/i.test(providerId) || /deepseek/i.test(model)) return "DeepSeek";
@@ -92,7 +100,12 @@ function computeParetoIds(entries) {
 }
 
 async function main() {
-  const [baseRuns, consRuns] = await Promise.all([readRuns(baseRunsDir), readRuns(consRunsDir)]);
+  const { extractBehavioralProfileFromDetails } = await import(pathToFileURL(traitExtractorPath).href);
+  const [baseRuns, consRuns, persRuns] = await Promise.all([
+    readRuns(baseRunsDir),
+    readRuns(consRunsDir),
+    readRuns(persRunsDir),
+  ]);
   if (baseRuns.length === 0) {
     throw new Error(`No base runs found in ${baseRunsDir}`);
   }
@@ -100,6 +113,10 @@ async function main() {
   const consByKey = new Map();
   for (const run of consRuns) {
     consByKey.set(entryKey(run.scorecard.target), run);
+  }
+  const persByKey = new Map();
+  for (const run of persRuns) {
+    persByKey.set(entryKey(run.scorecard.target), run);
   }
 
   const packMetaMap = new Map();
@@ -241,16 +258,52 @@ async function main() {
       };
     }
 
+    // Merge personality pack if present (does NOT affect compositeScore!)
+    const persRun = persByKey.get(key);
+    const persCases = [];
+    const mergedDetailsForTraits = [pack];
+    if (consRun) {
+      mergedDetailsForTraits.push((consRun.details.packs ?? consRun.details)[0]);
+    }
+    if (persRun) {
+      for (const p of persRun.scorecard.packsExecuted ?? []) {
+        packMetaMap.set(`${p.packId}@${p.version}`, p);
+      }
+      const pPack = (persRun.details.packs ?? persRun.details)[0];
+      mergedDetailsForTraits.push(pPack);
+      for (const r of pPack.frozen?.results ?? []) {
+        const shortId = r.caseId.includes(":") ? r.caseId.split(":")[1] : r.caseId;
+        const cat = shortId.split("-")[0];
+        const ev = r.evaluation ?? r;
+        const tcs = r.response?.toolCalls ?? [];
+        const failedCheckers = (ev.checkerResults ?? [])
+          .filter(cr => cr.score < 1)
+          .map(cr => ({ id: cr.id, score: cr.score, reason: cr.reason ?? "" }));
+        persCases.push({
+          caseId: shortId,
+          pack: "minecraft-personality",
+          category: cat,
+          passed: Boolean(ev.passed),
+          score: Math.round(ev.hardScore ?? 0),
+          latencyMs: Math.round(r.latencyMs ?? 0),
+          calls: summarizeToolCalls(tcs),
+          failures: failedCheckers,
+        });
+      }
+    }
+    const behavioralProfile = extractBehavioralProfileFromDetails(mergedDetailsForTraits);
+
     const packScore = Object.values(s.scores?.byPack ?? {})[0];
     const tier = s.target.serviceTier === "default" ? "standard" : (s.target.serviceTier ?? "standard");
     const effort = s.target.reasoning?.enabled ? (s.target.reasoning.effort ?? "default") : "none";
 
+    const canonicalModel = canonicalModelLabel(s.target.model);
     entries.push({
       id: key,
       runId: s.runId,
-      model: s.target.model,
+      model: canonicalModel,
       executedModel: s.target.executedModel ?? s.target.model,
-      displayName: `${s.target.model} (${tier === "flex" ? "Flex" : "Std"})`,
+      displayName: `${canonicalModel} (${tier === "flex" ? "Flex" : "Std"})`,
       provider: providerLabel(s.target.providerId, s.target.model),
       providerId: s.target.providerId,
       serviceTier: tier,
@@ -293,7 +346,8 @@ async function main() {
       },
       replaySlices,
       topFailureReasons: s.diagnostics.topFailureReasons ?? [],
-      caseSamples: [...baseCases, ...consCases],
+      caseSamples: [...baseCases, ...consCases, ...persCases],
+      behavioralProfile,
     });
   }
 
@@ -378,8 +432,8 @@ async function main() {
         entryCount: entries.length,
         packCount: minecraftAdapter.meta.packs.length,
         summary: {
-          zh: "60 冻结帧 + 2×30 缓存回放 + 16 保守度用例",
-          en: "60 frozen frames + 2×30 cache replay + 16 conservatism cases",
+          zh: "60 冻结帧 + 2×30 缓存回放 + 16 保守度 + 14 性格偏好用例",
+          en: "60 frozen frames + 2×30 cache replay + 16 conservatism + 14 behavioral cases",
         },
       },
     ],

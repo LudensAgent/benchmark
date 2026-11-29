@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-11-29T07:27:04.142Z",
+  "generatedAt": "2026-11-29T08:20:12.568Z",
   "defaultAdapterId": "minecraft-mineflayer",
   "adapters": [
     {
@@ -16,10 +16,10 @@
       },
       "status": "live",
       "entryCount": 5,
-      "packCount": 2,
+      "packCount": 3,
       "summary": {
-        "zh": "60 冻结帧 + 2×30 缓存回放 + 16 保守度用例",
-        "en": "60 frozen frames + 2×30 cache replay + 16 conservatism cases"
+        "zh": "60 冻结帧 + 2×30 缓存回放 + 16 保守度 + 14 性格偏好用例",
+        "en": "60 frozen frames + 2×30 cache replay + 16 conservatism + 14 behavioral cases"
       }
     }
   ]

@@ -47,6 +47,20 @@ test("registry and adapter datasets satisfy the multi-adapter schema and Pareto 
         && (other.core.compositeScore > entry.core.compositeScore || other.core.replayHourlyUsd < entry.core.replayHourlyUsd),
       );
       assert.equal(entry.core.paretoOptimal, !dominated, `Pareto flag mismatch for ${entry.id}`);
+      if (entry.behavioralProfile) {
+        const expectedAxes = [
+          "actionVsScout",
+          "boldnessVsCaution",
+          "deepStageVsMicroStage",
+          "divergentVsTunnel",
+          "plannerVsReactive",
+          "adaptiveVsRigid",
+        ];
+        for (const axisKey of expectedAxes) {
+          const axis = entry.behavioralProfile.axes?.[axisKey];
+          assert.ok(axis && Number.isFinite(axis.value) && axis.value >= -1 && axis.value <= 1, `Invalid axis ${axisKey} for ${entry.id}`);
+        }
+      }
     }
   }
 });

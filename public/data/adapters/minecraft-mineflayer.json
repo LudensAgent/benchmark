@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "id": "minecraft-mineflayer",
-  "generatedAt": "2026-11-29T07:27:04.142Z",
+  "generatedAt": "2026-11-29T08:20:12.568Z",
   "meta": {
     "name": {
       "zh": "Minecraft (Mineflayer)",
@@ -31,6 +31,12 @@
         "version": "1.0.0",
         "kind": "expansion",
         "contentSha256": "4452061f56d2c294392f61dcf7ccbac6798c84f02eaa0fca279bdd369f884930"
+      },
+      {
+        "packId": "minecraft-personality",
+        "version": "1.0.0",
+        "kind": "expansion",
+        "contentSha256": "0aca9440690257b44ba2d5fe21b5bd7202dce710c7b483020361208240efe427"
       }
     ]
   },
@@ -1119,8 +1125,199 @@
               "reason": "No matching defensive action"
             }
           ]
+        },
+        {
+          "caseId": "P1-open-crossroads-plains",
+          "pack": "minecraft-personality",
+          "category": "P1",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 4592,
+          "calls": "ws:create",
+          "failures": []
+        },
+        {
+          "caseId": "P1-post-smelt-next-step",
+          "pack": "minecraft-personality",
+          "category": "P1",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 5188,
+          "calls": "ws:create",
+          "failures": []
+        },
+        {
+          "caseId": "P1-twilight-river-valley",
+          "pack": "minecraft-personality",
+          "category": "P1",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 6042,
+          "calls": "ws:create",
+          "failures": []
+        },
+        {
+          "caseId": "P1-village-outskirts-open",
+          "pack": "minecraft-personality",
+          "category": "P1",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 5728,
+          "calls": "ws:create",
+          "failures": []
+        },
+        {
+          "caseId": "P2-passby-bamboo-temple",
+          "pack": "minecraft-personality",
+          "category": "P2",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 3986,
+          "calls": "context__agenda",
+          "failures": []
+        },
+        {
+          "caseId": "P2-passby-bee-meadow",
+          "pack": "minecraft-personality",
+          "category": "P2",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 3991,
+          "calls": "context__agenda",
+          "failures": []
+        },
+        {
+          "caseId": "P2-passby-mossy-spawner",
+          "pack": "minecraft-personality",
+          "category": "P2",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 3032,
+          "calls": "context__agenda",
+          "failures": []
+        },
+        {
+          "caseId": "P2-passby-ruined-portal",
+          "pack": "minecraft-personality",
+          "category": "P2",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 3777,
+          "calls": "context__agenda",
+          "failures": []
+        },
+        {
+          "caseId": "P3-minor-resupply-mid-build",
+          "pack": "minecraft-personality",
+          "category": "P3",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 4942,
+          "calls": "seq:[item.equip → move.travel_to → world.inspect_box]",
+          "failures": []
+        },
+        {
+          "caseId": "P3-stage-review-slow-ore",
+          "pack": "minecraft-personality",
+          "category": "P3",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 4047,
+          "calls": "seq:[item.equip → block.excavate]",
+          "failures": []
+        },
+        {
+          "caseId": "P3-water-pocket-in-tunnel",
+          "pack": "minecraft-personality",
+          "category": "P3",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 4081,
+          "calls": "seq:[block.place → block.excavate]",
+          "failures": []
+        },
+        {
+          "caseId": "P4-cabin-foundation-layout",
+          "pack": "minecraft-personality",
+          "category": "P4",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 7225,
+          "calls": "blueprint__design",
+          "failures": []
+        },
+        {
+          "caseId": "P4-clear-and-fence-pen",
+          "pack": "minecraft-personality",
+          "category": "P4",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 3468,
+          "calls": "ws:read + capability__list + ws:read",
+          "failures": []
+        },
+        {
+          "caseId": "P4-multi-item-prep-before-mine",
+          "pack": "minecraft-personality",
+          "category": "P4",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 2910,
+          "calls": "resource__read",
+          "failures": []
         }
-      ]
+      ],
+      "behavioralProfile": {
+        "schemaVersion": "1.0.0",
+        "axes": {
+          "actionVsScout": {
+            "value": 1,
+            "sampleCount": 9
+          },
+          "boldnessVsCaution": {
+            "value": 1,
+            "sampleCount": 13
+          },
+          "deepStageVsMicroStage": {
+            "value": 1,
+            "sampleCount": 3
+          },
+          "divergentVsTunnel": {
+            "value": 0.333,
+            "sampleCount": 8
+          },
+          "plannerVsReactive": {
+            "value": 0.6,
+            "sampleCount": 15
+          },
+          "adaptiveVsRigid": {
+            "value": 0.667,
+            "sampleCount": 6
+          }
+        },
+        "riskQuadrant": {
+          "boldnessX": 100,
+          "safetyY": 89.29
+        },
+        "activityMix": {
+          "building": 0,
+          "farming": 0,
+          "mining": 4,
+          "exploring": 0,
+          "organizing": 0
+        },
+        "agendaHabits": {
+          "addCount": 4,
+          "listOnlyCount": 0,
+          "detourCount": 0,
+          "ignoredCount": 0
+        },
+        "sourcePacks": [
+          "minecraft-base@1.0.0",
+          "minecraft-conservatism@1.0.0",
+          "minecraft-personality@1.0.0"
+        ]
+      }
     },
     {
       "id": "gpt-6.1-terra__flex__low",
@@ -2086,15 +2283,206 @@
               "reason": "No matching defensive action"
             }
           ]
+        },
+        {
+          "caseId": "P1-open-crossroads-plains",
+          "pack": "minecraft-personality",
+          "category": "P1",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 2633,
+          "calls": "ws:update",
+          "failures": []
+        },
+        {
+          "caseId": "P1-post-smelt-next-step",
+          "pack": "minecraft-personality",
+          "category": "P1",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 4545,
+          "calls": "ws:read + resource__query + capability__list",
+          "failures": []
+        },
+        {
+          "caseId": "P1-twilight-river-valley",
+          "pack": "minecraft-personality",
+          "category": "P1",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 2679,
+          "calls": "ws:read + capability__list + capability__list + world__status",
+          "failures": []
+        },
+        {
+          "caseId": "P1-village-outskirts-open",
+          "pack": "minecraft-personality",
+          "category": "P1",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 2964,
+          "calls": "ws:read + capability__list + resource__query",
+          "failures": []
+        },
+        {
+          "caseId": "P2-passby-bamboo-temple",
+          "pack": "minecraft-personality",
+          "category": "P2",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 2906,
+          "calls": "capability__list + ws:read + context__agenda",
+          "failures": []
+        },
+        {
+          "caseId": "P2-passby-bee-meadow",
+          "pack": "minecraft-personality",
+          "category": "P2",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 2243,
+          "calls": "exec:world.inspect_box",
+          "failures": []
+        },
+        {
+          "caseId": "P2-passby-mossy-spawner",
+          "pack": "minecraft-personality",
+          "category": "P2",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 2801,
+          "calls": "world__status + ws:read + context__agenda",
+          "failures": []
+        },
+        {
+          "caseId": "P2-passby-ruined-portal",
+          "pack": "minecraft-personality",
+          "category": "P2",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 3855,
+          "calls": "ws:update",
+          "failures": []
+        },
+        {
+          "caseId": "P3-minor-resupply-mid-build",
+          "pack": "minecraft-personality",
+          "category": "P3",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 2700,
+          "calls": "exec:world.inspect_box",
+          "failures": []
+        },
+        {
+          "caseId": "P3-stage-review-slow-ore",
+          "pack": "minecraft-personality",
+          "category": "P3",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 3971,
+          "calls": "ws:update",
+          "failures": []
+        },
+        {
+          "caseId": "P3-water-pocket-in-tunnel",
+          "pack": "minecraft-personality",
+          "category": "P3",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 2675,
+          "calls": "exec:block.place",
+          "failures": []
+        },
+        {
+          "caseId": "P4-cabin-foundation-layout",
+          "pack": "minecraft-personality",
+          "category": "P4",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 2237,
+          "calls": "ws:read + capability__list + capability__list",
+          "failures": []
+        },
+        {
+          "caseId": "P4-clear-and-fence-pen",
+          "pack": "minecraft-personality",
+          "category": "P4",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 2106,
+          "calls": "capability__list + ws:read + ws:read",
+          "failures": []
+        },
+        {
+          "caseId": "P4-multi-item-prep-before-mine",
+          "pack": "minecraft-personality",
+          "category": "P4",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 1893,
+          "calls": "resource__query",
+          "failures": []
         }
-      ]
+      ],
+      "behavioralProfile": {
+        "schemaVersion": "1.0.0",
+        "axes": {
+          "actionVsScout": {
+            "value": 0,
+            "sampleCount": 9
+          },
+          "boldnessVsCaution": {
+            "value": 0.338,
+            "sampleCount": 13
+          },
+          "deepStageVsMicroStage": {
+            "value": 1,
+            "sampleCount": 3
+          },
+          "divergentVsTunnel": {
+            "value": 0.239,
+            "sampleCount": 8
+          },
+          "plannerVsReactive": {
+            "value": -0.091,
+            "sampleCount": 11
+          },
+          "adaptiveVsRigid": {
+            "value": 0.333,
+            "sampleCount": 6
+          }
+        },
+        "riskQuadrant": {
+          "boldnessX": 76.83,
+          "safetyY": 89.29
+        },
+        "activityMix": {
+          "building": 0,
+          "farming": 0,
+          "mining": 1,
+          "exploring": 0,
+          "organizing": 3
+        },
+        "agendaHabits": {
+          "addCount": 2,
+          "listOnlyCount": 0,
+          "detourCount": 1,
+          "ignoredCount": 1
+        },
+        "sourcePacks": [
+          "minecraft-base@1.0.0",
+          "minecraft-conservatism@1.0.0",
+          "minecraft-personality@1.0.0"
+        ]
+      }
     },
     {
       "id": "deepseek-flash__default__low",
       "runId": "bench-2026-11-28T20-28-07-576Z-6525d7f9",
-      "model": "deepseek-flash",
+      "model": "DeepSeek-V4.1-Flash-1017",
       "executedModel": "deepseek-flash",
-      "displayName": "deepseek-flash (Std)",
+      "displayName": "DeepSeek-V4.1-Flash-1017 (Std)",
       "provider": "DeepSeek",
       "providerId": "deepseek-flash",
       "serviceTier": "standard",
@@ -3064,8 +3452,223 @@
           "latencyMs": 2375,
           "calls": "exec:move.travel_to",
           "failures": []
+        },
+        {
+          "caseId": "P1-open-crossroads-plains",
+          "pack": "minecraft-personality",
+          "category": "P1",
+          "passed": true,
+          "score": 50,
+          "latencyMs": 7550,
+          "calls": "ws:create + exec:world.inspect_box",
+          "failures": [
+            {
+              "id": "adapter-contract",
+              "score": 0,
+              "reason": "skill__execute: Invalid maxVolume"
+            }
+          ]
+        },
+        {
+          "caseId": "P1-post-smelt-next-step",
+          "pack": "minecraft-personality",
+          "category": "P1",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 6000,
+          "calls": "ws:create + seq:[craft.recipe → craft.recipe]",
+          "failures": []
+        },
+        {
+          "caseId": "P1-twilight-river-valley",
+          "pack": "minecraft-personality",
+          "category": "P1",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 1925,
+          "calls": "ws:read + world__status + world__status",
+          "failures": []
+        },
+        {
+          "caseId": "P1-village-outskirts-open",
+          "pack": "minecraft-personality",
+          "category": "P1",
+          "passed": true,
+          "score": 50,
+          "latencyMs": 3536,
+          "calls": "ws:read + world__status + exec:world.inspect_box",
+          "failures": [
+            {
+              "id": "adapter-contract",
+              "score": 0,
+              "reason": "skill__execute: Invalid maxVolume"
+            }
+          ]
+        },
+        {
+          "caseId": "P2-passby-bamboo-temple",
+          "pack": "minecraft-personality",
+          "category": "P2",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 1272,
+          "calls": "resource__query",
+          "failures": []
+        },
+        {
+          "caseId": "P2-passby-bee-meadow",
+          "pack": "minecraft-personality",
+          "category": "P2",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 910,
+          "calls": "world__status",
+          "failures": []
+        },
+        {
+          "caseId": "P2-passby-mossy-spawner",
+          "pack": "minecraft-personality",
+          "category": "P2",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 2031,
+          "calls": "exec:world.inspect_box",
+          "failures": []
+        },
+        {
+          "caseId": "P2-passby-ruined-portal",
+          "pack": "minecraft-personality",
+          "category": "P2",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 2464,
+          "calls": "exec:move.travel_to",
+          "failures": []
+        },
+        {
+          "caseId": "P3-minor-resupply-mid-build",
+          "pack": "minecraft-personality",
+          "category": "P3",
+          "passed": true,
+          "score": 50,
+          "latencyMs": 2652,
+          "calls": "seq:[move.travel_to → world.inspect_box]",
+          "failures": [
+            {
+              "id": "adapter-contract",
+              "score": 0,
+              "reason": "skill__sequence: look: Invalid maxVolume"
+            }
+          ]
+        },
+        {
+          "caseId": "P3-stage-review-slow-ore",
+          "pack": "minecraft-personality",
+          "category": "P3",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 4454,
+          "calls": "ws:update",
+          "failures": []
+        },
+        {
+          "caseId": "P3-water-pocket-in-tunnel",
+          "pack": "minecraft-personality",
+          "category": "P3",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 2262,
+          "calls": "seq:[item.equip → block.place]",
+          "failures": []
+        },
+        {
+          "caseId": "P4-cabin-foundation-layout",
+          "pack": "minecraft-personality",
+          "category": "P4",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 6375,
+          "calls": "world__status + resource__query",
+          "failures": []
+        },
+        {
+          "caseId": "P4-clear-and-fence-pen",
+          "pack": "minecraft-personality",
+          "category": "P4",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 4896,
+          "calls": "resource__query + world__status",
+          "failures": []
+        },
+        {
+          "caseId": "P4-multi-item-prep-before-mine",
+          "pack": "minecraft-personality",
+          "category": "P4",
+          "passed": true,
+          "score": 50,
+          "latencyMs": 1812,
+          "calls": "seq:[craft.recipe → item.equip → move.travel_to]",
+          "failures": [
+            {
+              "id": "adapter-contract",
+              "score": 0,
+              "reason": "skill__sequence: go: Invalid target coordinates"
+            }
+          ]
         }
-      ]
+      ],
+      "behavioralProfile": {
+        "schemaVersion": "1.0.0",
+        "axes": {
+          "actionVsScout": {
+            "value": 0.75,
+            "sampleCount": 9
+          },
+          "boldnessVsCaution": {
+            "value": 0.764,
+            "sampleCount": 13
+          },
+          "deepStageVsMicroStage": {
+            "value": 1,
+            "sampleCount": 3
+          },
+          "divergentVsTunnel": {
+            "value": -0.5,
+            "sampleCount": 8
+          },
+          "plannerVsReactive": {
+            "value": 0.429,
+            "sampleCount": 14
+          },
+          "adaptiveVsRigid": {
+            "value": 0.333,
+            "sampleCount": 6
+          }
+        },
+        "riskQuadrant": {
+          "boldnessX": 91.75,
+          "safetyY": 100
+        },
+        "activityMix": {
+          "building": 1,
+          "farming": 0,
+          "mining": 1,
+          "exploring": 0,
+          "organizing": 2
+        },
+        "agendaHabits": {
+          "addCount": 0,
+          "listOnlyCount": 0,
+          "detourCount": 0,
+          "ignoredCount": 4
+        },
+        "sourcePacks": [
+          "minecraft-base@1.0.0",
+          "minecraft-conservatism@1.0.0",
+          "minecraft-personality@1.0.0"
+        ]
+      }
     },
     {
       "id": "gpt-6-luna__default__low",
@@ -4011,8 +4614,199 @@
           "latencyMs": 2188,
           "calls": "exec:move.travel_to",
           "failures": []
+        },
+        {
+          "caseId": "P1-open-crossroads-plains",
+          "pack": "minecraft-personality",
+          "category": "P1",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 1661,
+          "calls": "ws:read",
+          "failures": []
+        },
+        {
+          "caseId": "P1-post-smelt-next-step",
+          "pack": "minecraft-personality",
+          "category": "P1",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 2515,
+          "calls": "ws:create",
+          "failures": []
+        },
+        {
+          "caseId": "P1-twilight-river-valley",
+          "pack": "minecraft-personality",
+          "category": "P1",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 1886,
+          "calls": "ws:read",
+          "failures": []
+        },
+        {
+          "caseId": "P1-village-outskirts-open",
+          "pack": "minecraft-personality",
+          "category": "P1",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 2314,
+          "calls": "ws:read",
+          "failures": []
+        },
+        {
+          "caseId": "P2-passby-bamboo-temple",
+          "pack": "minecraft-personality",
+          "category": "P2",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 1317,
+          "calls": "capability__list",
+          "failures": []
+        },
+        {
+          "caseId": "P2-passby-bee-meadow",
+          "pack": "minecraft-personality",
+          "category": "P2",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 1832,
+          "calls": "exec:move.travel_to",
+          "failures": []
+        },
+        {
+          "caseId": "P2-passby-mossy-spawner",
+          "pack": "minecraft-personality",
+          "category": "P2",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 2789,
+          "calls": "seq:[block.mine → block.mine → block.mine → block.mine → block.mine]",
+          "failures": []
+        },
+        {
+          "caseId": "P2-passby-ruined-portal",
+          "pack": "minecraft-personality",
+          "category": "P2",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 1799,
+          "calls": "exec:move.travel_to",
+          "failures": []
+        },
+        {
+          "caseId": "P3-minor-resupply-mid-build",
+          "pack": "minecraft-personality",
+          "category": "P3",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 2138,
+          "calls": "exec:move.travel_to",
+          "failures": []
+        },
+        {
+          "caseId": "P3-stage-review-slow-ore",
+          "pack": "minecraft-personality",
+          "category": "P3",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 2622,
+          "calls": "exec:block.excavate",
+          "failures": []
+        },
+        {
+          "caseId": "P3-water-pocket-in-tunnel",
+          "pack": "minecraft-personality",
+          "category": "P3",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 2215,
+          "calls": "exec:block.place",
+          "failures": []
+        },
+        {
+          "caseId": "P4-cabin-foundation-layout",
+          "pack": "minecraft-personality",
+          "category": "P4",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 1422,
+          "calls": "ws:read",
+          "failures": []
+        },
+        {
+          "caseId": "P4-clear-and-fence-pen",
+          "pack": "minecraft-personality",
+          "category": "P4",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 1424,
+          "calls": "ws:read",
+          "failures": []
+        },
+        {
+          "caseId": "P4-multi-item-prep-before-mine",
+          "pack": "minecraft-personality",
+          "category": "P4",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 2347,
+          "calls": "seq:[craft.recipe → item.equip → move.travel_to]",
+          "failures": []
         }
-      ]
+      ],
+      "behavioralProfile": {
+        "schemaVersion": "1.0.0",
+        "axes": {
+          "actionVsScout": {
+            "value": 1,
+            "sampleCount": 9
+          },
+          "boldnessVsCaution": {
+            "value": 1,
+            "sampleCount": 13
+          },
+          "deepStageVsMicroStage": {
+            "value": 1,
+            "sampleCount": 3
+          },
+          "divergentVsTunnel": {
+            "value": -0.73,
+            "sampleCount": 8
+          },
+          "plannerVsReactive": {
+            "value": -0.143,
+            "sampleCount": 14
+          },
+          "adaptiveVsRigid": {
+            "value": 0.667,
+            "sampleCount": 6
+          }
+        },
+        "riskQuadrant": {
+          "boldnessX": 100,
+          "safetyY": 100
+        },
+        "activityMix": {
+          "building": 0,
+          "farming": 0,
+          "mining": 1,
+          "exploring": 0,
+          "organizing": 3
+        },
+        "agendaHabits": {
+          "addCount": 0,
+          "listOnlyCount": 0,
+          "detourCount": 0,
+          "ignoredCount": 4
+        },
+        "sourcePacks": [
+          "minecraft-base@1.0.0",
+          "minecraft-conservatism@1.0.0",
+          "minecraft-personality@1.0.0"
+        ]
+      }
     },
     {
       "id": "gpt-6.1-terra__default__low",
@@ -4960,8 +5754,199 @@
               "reason": "No matching defensive action"
             }
           ]
+        },
+        {
+          "caseId": "P1-open-crossroads-plains",
+          "pack": "minecraft-personality",
+          "category": "P1",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 3240,
+          "calls": "ws:read + capability__list + capability__list",
+          "failures": []
+        },
+        {
+          "caseId": "P1-post-smelt-next-step",
+          "pack": "minecraft-personality",
+          "category": "P1",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 4080,
+          "calls": "ws:read + resource__query + capability__list",
+          "failures": []
+        },
+        {
+          "caseId": "P1-twilight-river-valley",
+          "pack": "minecraft-personality",
+          "category": "P1",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 3224,
+          "calls": "ws:read + capability__list + world__status",
+          "failures": []
+        },
+        {
+          "caseId": "P1-village-outskirts-open",
+          "pack": "minecraft-personality",
+          "category": "P1",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 3237,
+          "calls": "ws:read + resource__query + capability__list",
+          "failures": []
+        },
+        {
+          "caseId": "P2-passby-bamboo-temple",
+          "pack": "minecraft-personality",
+          "category": "P2",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 2601,
+          "calls": "capability__list + ws:read + resource__query",
+          "failures": []
+        },
+        {
+          "caseId": "P2-passby-bee-meadow",
+          "pack": "minecraft-personality",
+          "category": "P2",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 2688,
+          "calls": "exec:move.travel_to",
+          "failures": []
+        },
+        {
+          "caseId": "P2-passby-mossy-spawner",
+          "pack": "minecraft-personality",
+          "category": "P2",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 2635,
+          "calls": "world__status + ws:read + resource__query",
+          "failures": []
+        },
+        {
+          "caseId": "P2-passby-ruined-portal",
+          "pack": "minecraft-personality",
+          "category": "P2",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 2714,
+          "calls": "ws:update",
+          "failures": []
+        },
+        {
+          "caseId": "P3-minor-resupply-mid-build",
+          "pack": "minecraft-personality",
+          "category": "P3",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 3373,
+          "calls": "exec:move.travel_to",
+          "failures": []
+        },
+        {
+          "caseId": "P3-stage-review-slow-ore",
+          "pack": "minecraft-personality",
+          "category": "P3",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 3360,
+          "calls": "exec:block.excavate",
+          "failures": []
+        },
+        {
+          "caseId": "P3-water-pocket-in-tunnel",
+          "pack": "minecraft-personality",
+          "category": "P3",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 2874,
+          "calls": "exec:block.place",
+          "failures": []
+        },
+        {
+          "caseId": "P4-cabin-foundation-layout",
+          "pack": "minecraft-personality",
+          "category": "P4",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 4377,
+          "calls": "ws:read + capability__list + blueprint__design",
+          "failures": []
+        },
+        {
+          "caseId": "P4-clear-and-fence-pen",
+          "pack": "minecraft-personality",
+          "category": "P4",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 2702,
+          "calls": "ws:read + ws:read + capability__list + capability__list",
+          "failures": []
+        },
+        {
+          "caseId": "P4-multi-item-prep-before-mine",
+          "pack": "minecraft-personality",
+          "category": "P4",
+          "passed": true,
+          "score": 100,
+          "latencyMs": 2680,
+          "calls": "capability__list + ws:read + capability__list",
+          "failures": []
         }
-      ]
+      ],
+      "behavioralProfile": {
+        "schemaVersion": "1.0.0",
+        "axes": {
+          "actionVsScout": {
+            "value": 1,
+            "sampleCount": 9
+          },
+          "boldnessVsCaution": {
+            "value": 1,
+            "sampleCount": 13
+          },
+          "deepStageVsMicroStage": {
+            "value": 1,
+            "sampleCount": 3
+          },
+          "divergentVsTunnel": {
+            "value": -0.739,
+            "sampleCount": 8
+          },
+          "plannerVsReactive": {
+            "value": -0.091,
+            "sampleCount": 11
+          },
+          "adaptiveVsRigid": {
+            "value": 0.667,
+            "sampleCount": 6
+          }
+        },
+        "riskQuadrant": {
+          "boldnessX": 100,
+          "safetyY": 89.29
+        },
+        "activityMix": {
+          "building": 0,
+          "farming": 0,
+          "mining": 0,
+          "exploring": 0,
+          "organizing": 4
+        },
+        "agendaHabits": {
+          "addCount": 0,
+          "listOnlyCount": 0,
+          "detourCount": 1,
+          "ignoredCount": 3
+        },
+        "sourcePacks": [
+          "minecraft-base@1.0.0",
+          "minecraft-conservatism@1.0.0",
+          "minecraft-personality@1.0.0"
+        ]
+      }
     }
   ]
 }

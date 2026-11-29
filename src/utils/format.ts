@@ -8,6 +8,11 @@ export function modelColor(entry: Pick<ModelEntry, "model" | "serviceTier" | "pr
   if (/terra/i.test(entry.model)) return "var(--coral)";
   if (/luna/i.test(entry.model)) return "var(--lavender)";
   if (/deepseek/i.test(entry.model) || /deepseek/i.test(entry.provider)) return "var(--gold)";
+  if (/fable-5-2/i.test(entry.model)) return "#4F46E5";
+  if (/fable-5-1/i.test(entry.model)) return "#9333EA";
+  if (/opus-5-5/i.test(entry.model)) return "#0D9488";
+  if (/sonnet-5-5/i.test(entry.model)) return "#E11D48";
+  if (/haiku-5-5/i.test(entry.model)) return "#0284C7";
   let hash = 0;
   const key = `${entry.provider}:${entry.model}:${entry.serviceTier}`;
   for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
@@ -31,6 +36,8 @@ export function formatLatencySec(ms: number): string {
 }
 
 export function shortModelLabel(entry: ModelEntry): string {
-  const short = entry.model.replace(/^gpt-/, "");
+  const short = entry.model
+    .replace(/^gpt-/, "")
+    .replace(/^DeepSeek-/i, "DS-");
   return `${short} (${entry.serviceTier === "flex" ? "flex" : "std"})`;
 }

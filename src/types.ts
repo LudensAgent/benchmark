@@ -1,6 +1,6 @@
 export type Lang = "zh" | "en";
 export type Theme = "light" | "dark";
-export type PageView = "leaderboard" | "overview" | "compare" | "methodology";
+export type PageView = "leaderboard" | "overview" | "compare";
 
 export interface LocalizedText {
   zh: string;
@@ -79,6 +79,37 @@ export interface DimensionScores {
   responsiveness: number;
 }
 
+export type BehavioralAxisKey =
+  | "actionVsScout"
+  | "boldnessVsCaution"
+  | "deepStageVsMicroStage"
+  | "divergentVsTunnel"
+  | "plannerVsReactive"
+  | "adaptiveVsRigid";
+
+export interface BehavioralProfile {
+  schemaVersion: string;
+  axes: Record<BehavioralAxisKey, { value: number; sampleCount: number }>;
+  riskQuadrant: {
+    boldnessX: number | null;
+    safetyY: number | null;
+  };
+  activityMix: {
+    building: number;
+    farming: number;
+    mining: number;
+    exploring: number;
+    organizing: number;
+  };
+  agendaHabits: {
+    addCount: number;
+    listOnlyCount: number;
+    detourCount: number;
+    ignoredCount: number;
+  };
+  sourcePacks: string[];
+}
+
 export interface ModelEntry {
   id: string;
   runId: string;
@@ -114,6 +145,7 @@ export interface ModelEntry {
   replaySlices: ReplaySliceSummary[];
   topFailureReasons: Array<{ reason: string; count: number }>;
   caseSamples: CaseSample[];
+  behavioralProfile?: BehavioralProfile;
 }
 
 export interface AdapterDataset {
