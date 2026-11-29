@@ -212,17 +212,19 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
     unitSuffix: string;
     fixedMax?: number;
     getValue: (e: ModelEntry) => number | null;
+    getFloor?: (e: ModelEntry) => number | null;
     formatBar: (v: number) => string;
   }> = [
     {
       key: "hourlyUsd",
       zh: "每小时花费",
       en: "Hourly Cost",
-      subZh: "连续运行实测小时花费（$/h，越低越省）",
-      subEn: "Measured hourly cost during continuous play ($/hr, lower is cheaper)",
+      subZh: "实柱 = 优化后理论下限（12k 上下文 + 98% 缓存，保留模型真实输出）；虚框 = 当前框架/Adapter 可优化开销",
+      subEn: "Solid bar = theoretical floor (12k context + 98% cache, real outputs); dashed = current framework/adapter overhead",
       lowerIsBetter: true,
       unitSuffix: "$/h",
       getValue: e => e.core.replayHourlyUsd,
+      getFloor: e => (typeof e.metrics.idealHourlyUsd === "number" ? e.metrics.idealHourlyUsd : null),
       formatBar: v => `$${v.toFixed(v < 10 ? 2 : 1)}`,
     },
     {
@@ -252,11 +254,12 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
       key: "usdPer100",
       zh: "每 100 动作花费",
       en: "$ / 100 Actions",
-      subZh: "完成 100 次有效游戏动作的平均花费（$，越低越省）",
-      subEn: "Average cost per 100 valid gameplay actions ($, lower is cheaper)",
+      subZh: "实柱 = 优化后理论下限（12k 上下文 + 98% 缓存）；虚框 = 当前框架/Adapter 可优化开销",
+      subEn: "Solid bar = theoretical floor (12k context + 98% cache); dashed = current framework/adapter overhead",
       lowerIsBetter: true,
       unitSuffix: "$",
       getValue: e => (typeof e.metrics.usdPer100OkActions === "number" ? e.metrics.usdPer100OkActions : null),
+      getFloor: e => (typeof e.metrics.idealUsdPer100OkActions === "number" ? e.metrics.idealUsdPer100OkActions : null),
       formatBar: v => `$${v.toFixed(2)}`,
     },
     {
@@ -545,8 +548,8 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
               const yTicks = linearTicks(0, yMax, 4);
 
               const CW = 1060;
-              const CH = 376;
-              const cPad = { l: 54, r: 22, t: 30, b: 108 };
+              const CH = 386;
+              const cPad = { l: 54, r: 22, t: 38, b: 108 };
               const cPlotW = CW - cPad.l - cPad.r;
               const cPlotH = CH - cPad.t - cPad.b;
               const baseLineY = cPad.t + cPlotH;
@@ -586,15 +589,21 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
 
                     {sorted.map((entry, idx) => {
                       const val = activeEcon.getValue(entry);
+                      const floorVal = activeEcon.getFloor ? activeEcon.getFloor(entry) : null;
                       const color = modelColor(entry);
                       const cx = cPad.l + slotW * idx + slotW / 2;
                       const x = cx - barW / 2;
                       const isHovered = hover?.plotId === "econ" && hover.entry.id === entry.id;
                       const dimmed = hover?.plotId === "econ" && hover.entry.id !== entry.id;
-                      const barTop = val !== null ? yOf(val) : baseLineY - 26;
-                      const barH = Math.max(val !== null ? 4 : 26, baseLineY - barTop);
+                      const rawBarTop = val !== null ? yOf(val) : baseLineY - 26;
+                      const barH = Math.max(val !== null ? 4 : 26, baseLineY - rawBarTop);
+                      const barTop = Math.min(rawBarTop, baseLineY - barH);
                       const p50Top = activeEcon.key === "latencyP90" ? yOf(entry.core.latencyP50Ms / 1000) : null;
                       const p50H = p50Top !== null ? Math.max(3, baseLineY - p50Top) : 0;
+                      const floorTop = floorVal !== null && val !== null ? yOf(Math.min(val, floorVal)) : null;
+                      const floorH = floorTop !== null ? Math.max(3, baseLineY - floorTop) : 0;
+                      const floorRectTop = floorTop !== null ? Math.min(floorTop, baseLineY - floorH) : null;
+                      const hasDashedOverhead = floorRectTop !== null && val !== null && floorVal !== null && val > floorVal + 0.01;
 
                       return (
                         <g
@@ -619,39 +628,88 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
                           <rect x={cx - slotW / 2} y={cPad.t} width={slotW} height={cPlotH + 92} fill="transparent" />
 
                           {val !== null ? (
-                            <>
-                              <rect
-                                x={x}
-                                y={barTop}
-                                width={barW}
-                                height={barH}
-                                rx={4}
-                                fill={color}
-                                fillOpacity={activeEcon.key === "latencyP90" ? 0.32 : (isHovered ? 1 : 0.88)}
-                              />
-                              {p50Top !== null && (
+                            hasDashedOverhead && floorRectTop !== null && floorVal !== null ? (
+                              <>
+                                {/* Dashed upper bar: current Ludens/Adapter reducible engineering overhead */}
                                 <rect
                                   x={x}
-                                  y={p50Top}
+                                  y={barTop}
                                   width={barW}
-                                  height={p50H}
+                                  height={barH}
                                   rx={4}
+                                  fill={color}
+                                  fillOpacity={isHovered ? 0.22 : 0.14}
+                                  stroke={color}
+                                  strokeWidth={1.3}
+                                  strokeDasharray="4 2.5"
+                                />
+                                {/* Solid lower bar: theoretical cost floor after context + cache optimization */}
+                                <rect
+                                  x={x}
+                                  y={floorRectTop}
+                                  width={barW}
+                                  height={floorH}
+                                  rx={3}
                                   fill={color}
                                   fillOpacity={isHovered ? 1 : 0.92}
                                 />
-                              )}
-                              <text
-                                x={cx}
-                                y={barTop - 7}
-                                textAnchor="middle"
-                                fontSize={10.5}
-                                fontWeight={700}
-                                fontFamily="var(--mono)"
-                                fill="var(--ink)"
-                              >
-                                {activeEcon.formatBar(val)}
-                              </text>
-                            </>
+                                <text
+                                  x={cx}
+                                  y={barTop - 18}
+                                  textAnchor="middle"
+                                  fontSize={9.5}
+                                  fontFamily="var(--mono)"
+                                  fill="var(--muted)"
+                                >
+                                  {activeEcon.formatBar(val)}
+                                </text>
+                                <text
+                                  x={cx}
+                                  y={barTop - 6}
+                                  textAnchor="middle"
+                                  fontSize={10.5}
+                                  fontWeight={700}
+                                  fontFamily="var(--mono)"
+                                  fill={color}
+                                >
+                                  ↓{activeEcon.formatBar(floorVal)}
+                                </text>
+                              </>
+                            ) : (
+                              <>
+                                <rect
+                                  x={x}
+                                  y={barTop}
+                                  width={barW}
+                                  height={barH}
+                                  rx={4}
+                                  fill={color}
+                                  fillOpacity={activeEcon.key === "latencyP90" ? 0.32 : (isHovered ? 1 : 0.88)}
+                                />
+                                {p50Top !== null && (
+                                  <rect
+                                    x={x}
+                                    y={Math.min(p50Top, baseLineY - p50H)}
+                                    width={barW}
+                                    height={p50H}
+                                    rx={4}
+                                    fill={color}
+                                    fillOpacity={isHovered ? 1 : 0.92}
+                                  />
+                                )}
+                                <text
+                                  x={cx}
+                                  y={barTop - 7}
+                                  textAnchor="middle"
+                                  fontSize={10.5}
+                                  fontWeight={700}
+                                  fontFamily="var(--mono)"
+                                  fill="var(--ink)"
+                                >
+                                  {activeEcon.formatBar(val)}
+                                </text>
+                              </>
+                            )
                           ) : (
                             <>
                               <rect
@@ -706,9 +764,20 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
                     >
                       <div className="svg-tooltip-title">{hover.entry.displayName}</div>
                       <div className="svg-tooltip-row">
-                        <span>{lang === "zh" ? "每小时花费" : "Hourly Cost"}</span>
+                        <span>{lang === "zh" ? "每小时花费（实测）" : "Hourly Cost (Actual)"}</span>
                         <strong>${hover.entry.core.replayHourlyUsd.toFixed(2)}/h (${hover.entry.core.replayHourlyMinUsd.toFixed(1)}–{hover.entry.core.replayHourlyMaxUsd.toFixed(1)})</strong>
                       </div>
+                      {typeof hover.entry.metrics.idealHourlyUsd === "number" && (
+                        <div className="svg-tooltip-row">
+                          <span>{lang === "zh" ? "理论优化下限" : "Theoretical Floor"}</span>
+                          <strong style={{ color: "var(--positive)" }}>
+                            ${hover.entry.metrics.idealHourlyUsd.toFixed(2)}/h
+                            {hover.entry.core.replayHourlyUsd > 0
+                              ? ` (-${Math.round((1 - hover.entry.metrics.idealHourlyUsd / hover.entry.core.replayHourlyUsd) * 100)}%)`
+                              : ""}
+                          </strong>
+                        </div>
+                      )}
                       <div className="svg-tooltip-row">
                         <span>{lang === "zh" ? "延迟 P50 / P90" : "P50 / P90"}</span>
                         <strong>{formatLatencySec(hover.entry.core.latencyP50Ms)} / {formatLatencySec(hover.entry.core.latencyP90Ms)}</strong>

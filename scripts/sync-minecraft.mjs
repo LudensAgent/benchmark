@@ -33,6 +33,9 @@ const defaultReflexDirs = [
   resolve(runsRoot, "reflex-v1"),
 ];
 const traitExtractorPath = resolve(repoRoot, "..", "ludens-minecraft-benchmark", "src", "eval-core", "trait-extractor.ts");
+const pricingTablePath = resolve(repoRoot, "..", "ludens-minecraft-benchmark", "pricing", "pricing-table.json");
+const IDEAL_WORKING_CONTEXT_TOKENS = 12_000;
+const IDEAL_CACHE_HIT_RATIO = 0.98;
 
 function parseFlagDirs(name, fallbackDirs) {
   const idx = process.argv.indexOf(`--${name}`);
@@ -194,6 +197,7 @@ async function readReflexRunsFromDirs(dirs) {
 
 async function main() {
   const { extractBehavioralProfileFromDetails } = await import(pathToFileURL(traitExtractorPath).href);
+  const pricingTable = JSON.parse(await readFile(pricingTablePath, "utf8")).models ?? {};
   const [baseRuns, consRuns, persRuns, reflexByKey] = await Promise.all([
     readRunsFromDirs(baseRunsDirs),
     readRunsFromDirs(consRunsDirs),
@@ -314,8 +318,16 @@ async function main() {
     }
     let replayTotalUsd = 0;
     let replayOkCalls = 0;
+    let idealHourlySum = 0;
+    let idealHourlyCount = 0;
+    let idealReplayTotalUsd = 0;
+    const rateEntry = pricingTable[s.target.model];
+    const activeRate = s.target.serviceTier === "flex"
+      ? (rateEntry?.flex ?? rateEntry?.standard)
+      : rateEntry?.standard;
     for (const sl of replays) {
       replayTotalUsd += (sl.estimatedHourlyUsd ?? 0) * (sl.activeHours ?? 0);
+      let sliceIdealUsd = 0;
       for (const sample of sl.samples ?? []) {
         if (!sample.error) replayOkCalls++;
         const u = sample.usage;
@@ -324,6 +336,21 @@ async function main() {
           reasoningOutputSum += u.outputTokens;
           reasoningSampleCount++;
         }
+        if (u && activeRate) {
+          const leanIn = Math.min(u.inputTokens ?? 0, IDEAL_WORKING_CONTEXT_TOKENS);
+          const outTok = u.outputTokens ?? 0;
+          sliceIdealUsd += (
+            leanIn * IDEAL_CACHE_HIT_RATIO * activeRate.cacheRead
+            + leanIn * (1 - IDEAL_CACHE_HIT_RATIO) * activeRate.cacheWrite
+            + outTok * activeRate.output
+          ) / 1e6;
+        }
+      }
+      if (activeRate && (sl.activeHours ?? 0) > 0) {
+        const cappedSliceHourly = Math.min(sl.estimatedHourlyUsd ?? Infinity, sliceIdealUsd / sl.activeHours);
+        idealHourlySum += cappedSliceHourly;
+        idealHourlyCount++;
+        idealReplayTotalUsd += cappedSliceHourly * sl.activeHours;
       }
     }
     const stepsPerTurn = frozen.results.length > 0 ? +(validActionSteps / frozen.results.length).toFixed(2) : null;
@@ -331,6 +358,12 @@ async function main() {
     const avgReplayCallUsd = replayOkCalls > 0 ? replayTotalUsd / replayOkCalls : null;
     const usdPer100OkActions = avgReplayCallUsd !== null && stepsPerTurn !== null && stepsPerTurn > 0
       ? +((avgReplayCallUsd / stepsPerTurn) * 100).toFixed(2)
+      : null;
+    const idealHourlyUsd = idealHourlyCount > 0
+      ? +Math.min(avgReplayHourlyUsd, idealHourlySum / idealHourlyCount).toFixed(2)
+      : null;
+    const idealUsdPer100OkActions = idealHourlyCount > 0 && replayOkCalls > 0 && stepsPerTurn !== null && stepsPerTurn > 0 && usdPer100OkActions !== null
+      ? +Math.min(usdPer100OkActions, ((idealReplayTotalUsd / replayOkCalls) / stepsPerTurn) * 100).toFixed(2)
       : null;
     const reasoningSharePct = reasoningSampleCount > 0 && reasoningOutputSum > 0
       ? +Math.min(100, (reasoningTokenSum / reasoningOutputSum) * 100).toFixed(1)
@@ -565,6 +598,8 @@ async function main() {
         stepsPerTurn,
         actionStepsPerMin,
         usdPer100OkActions,
+        idealHourlyUsd,
+        idealUsdPer100OkActions,
         reasoningSharePct,
         avgPromptInputK,
         promptTokenRatio: null,

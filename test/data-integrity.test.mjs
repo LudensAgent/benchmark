@@ -48,6 +48,24 @@ test("registry and adapter datasets satisfy the multi-adapter schema and Pareto 
       );
       assert.equal(entry.core.paretoOptimal, !dominated, `Pareto flag mismatch for ${entry.id}`);
       assert.ok(typeof entry.metrics.usdPer100OkActions === "number" && entry.metrics.usdPer100OkActions >= 0, `Invalid usdPer100OkActions for ${entry.id}`);
+      if (entry.metrics.idealHourlyUsd !== null && entry.metrics.idealHourlyUsd !== undefined) {
+        assert.ok(
+          typeof entry.metrics.idealHourlyUsd === "number"
+          && Number.isFinite(entry.metrics.idealHourlyUsd)
+          && entry.metrics.idealHourlyUsd >= 0
+          && entry.metrics.idealHourlyUsd <= entry.core.replayHourlyUsd + 0.01,
+          `Invalid idealHourlyUsd for ${entry.id}`,
+        );
+      }
+      if (entry.metrics.idealUsdPer100OkActions !== null && entry.metrics.idealUsdPer100OkActions !== undefined) {
+        assert.ok(
+          typeof entry.metrics.idealUsdPer100OkActions === "number"
+          && Number.isFinite(entry.metrics.idealUsdPer100OkActions)
+          && entry.metrics.idealUsdPer100OkActions >= 0
+          && entry.metrics.idealUsdPer100OkActions <= entry.metrics.usdPer100OkActions + 0.01,
+          `Invalid idealUsdPer100OkActions for ${entry.id}`,
+        );
+      }
       assert.ok(typeof entry.metrics.actionStepsPerMin === "number" && entry.metrics.actionStepsPerMin >= 0, `Invalid actionStepsPerMin for ${entry.id}`);
       assert.ok(typeof entry.metrics.promptTokenRatio === "number" && entry.metrics.promptTokenRatio >= 1, `Invalid promptTokenRatio for ${entry.id}`);
       if (entry.metrics.reasoningSharePct !== null) {
