@@ -156,9 +156,9 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
   const [econMetric, setEconMetric] = useState<EconMetricKey>("hourlyUsd");
   const [hover, setHover] = useState<HoverState | null>(null);
 
-  const W = 580;
-  const H = 300;
-  const pad = { l: 52, r: 24, t: 26, b: 40 };
+  const W = 1040;
+  const H = 320;
+  const pad = { l: 54, r: 28, t: 26, b: 42 };
   const plotW = W - pad.l - pad.r;
   const plotH = H - pad.t - pad.b;
 
@@ -181,12 +181,12 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
   }, [entries, scoreBounds]);
 
   const latBounds = useMemo(() => {
-    const vals = entries.length
-      ? entries.map(e => (latencyMetric === "p90" ? e.core.latencyP90Ms : e.core.latencyP50Ms))
-      : [1000, 5000];
-    const minX = Math.max(0, Math.floor((Math.min(...vals) - 400) / 500) * 500);
-    const maxX = Math.ceil((Math.max(...vals) + 600) / 500) * 500;
-    return { minX, maxX: maxX > minX ? maxX : minX + 1000, ...scoreBounds };
+    const valsSec = entries.length
+      ? entries.map(e => Math.max(0.5, (latencyMetric === "p90" ? e.core.latencyP90Ms : e.core.latencyP50Ms) / 1000))
+      : [1, 10];
+    const minLog = Math.log10(Math.min(...valsSec) * 0.78);
+    const maxLog = Math.log10(Math.max(...valsSec) * 1.28);
+    return { minLog, maxLog: maxLog > minLog ? maxLog : minLog + 1, ...scoreBounds };
   }, [entries, latencyMetric, scoreBounds]);
 
   const quadrantChart = adapter.customCharts.find(c => c.type === "quadrant");
@@ -332,7 +332,7 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
             </div>
           </div>
 
-          <div className="plot-grid-2">
+          <div className="plot-stack">
             {/* Plot 1: Score vs Hourly Cost */}
             <div className="plot-block">
               <div className="plot-head">
@@ -430,11 +430,11 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
                 </div>
               </div>
               {(() => {
-                const { minX, maxX, minY, maxY } = latBounds;
-                const xOf = (ms: number) => pad.l + ((ms - minX) / Math.max(1, maxX - minX)) * plotW;
+                const { minLog, maxLog, minY, maxY } = latBounds;
+                const xOf = (ms: number) => pad.l + ((Math.log10(Math.max(0.5, ms / 1000)) - minLog) / (maxLog - minLog)) * plotW;
                 const yOf = (score: number) => pad.t + ((maxY - score) / (maxY - minY)) * plotH;
                 const yTicks = linearTicks(minY, maxY, 4);
-                const xTicks = linearTicks(minX, maxX, 4);
+                const xTicks = [0.5, 1, 1.5, 2, 3, 5, 8, 12, 20, 30, 50, 80, 120].filter(v => Math.log10(v) >= minLog && Math.log10(v) <= maxLog);
                 const coords = entries.map(e => ({
                   id: e.id,
                   cx: xOf(latencyMetric === "p90" ? e.core.latencyP90Ms : e.core.latencyP50Ms),
@@ -453,14 +453,16 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
                     ))}
                     {xTicks.map(v => (
                       <g key={v}>
-                        <line x1={xOf(v)} y1={pad.t} x2={xOf(v)} y2={H - pad.b} stroke="var(--chart-grid)" />
-                        <text x={xOf(v)} y={H - pad.b + 16} textAnchor="middle" fontSize={10.5} fill="var(--muted)" fontFamily="var(--mono)">{(v / 1000).toFixed(1)}s</text>
+                        <line x1={xOf(v * 1000)} y1={pad.t} x2={xOf(v * 1000)} y2={H - pad.b} stroke="var(--chart-grid)" />
+                        <text x={xOf(v * 1000)} y={H - pad.b + 16} textAnchor="middle" fontSize={10.5} fill="var(--muted)" fontFamily="var(--mono)">{v}s</text>
                       </g>
                     ))}
                     <line x1={pad.l} y1={pad.t} x2={pad.l} y2={H - pad.b} stroke="var(--line-strong)" />
                     <line x1={pad.l} y1={H - pad.b} x2={W - pad.r} y2={H - pad.b} stroke="var(--line-strong)" />
                     <text x={pad.l + plotW / 2} y={H - 6} textAnchor="middle" fontSize={11} fill="var(--muted)">
-                      {latencyMetric === "p90" ? t.latencyP90 : t.latencyP50} (s)
+                      {lang === "zh"
+                        ? `${latencyMetric === "p90" ? t.latencyP90 : t.latencyP50}（秒，对数刻度，越左越快）`
+                        : `${latencyMetric === "p90" ? t.latencyP90 : t.latencyP50} (s, log scale, left is faster)`}
                     </text>
                     {entries.map(entry => {
                       const ms = latencyMetric === "p90" ? entry.core.latencyP90Ms : entry.core.latencyP50Ms;

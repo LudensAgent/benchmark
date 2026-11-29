@@ -421,6 +421,11 @@ button, input, select { font: inherit; color: inherit; }
   grid-template-columns: 1fr 1fr;
   gap: 24px;
 }
+.plot-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
 .plot-grid-3 {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
