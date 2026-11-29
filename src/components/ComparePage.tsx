@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { dict, pickText } from "../i18n";
 import type { AdapterDataset, Lang } from "../types";
+import { summarizeAdapterAction } from "../utils/actionSummary";
 import { formatLatencySec, formatMetric, modelColor } from "../utils/format";
 import { RadarSvg } from "./ModelDrawer";
 
@@ -193,7 +194,8 @@ export function ComparePage({ adapter, lang, selectedIds, onSetIds }: ComparePag
                 </div>
                 {sample ? (
                   <>
-                    <div className="case-calls" style={{ marginTop: 6 }}>{sample.calls}</div>
+                    <div className="case-summary" style={{ marginTop: 6 }}>{summarizeAdapterAction(sample.calls, lang)}</div>
+                    <div className="case-calls-muted" style={{ marginTop: 4 }}>{sample.calls}</div>
                     <div style={{ fontFamily: "var(--mono)", fontSize: 11, color: "var(--muted)", marginTop: 6 }}>
                       {formatLatencySec(sample.latencyMs)}
                     </div>

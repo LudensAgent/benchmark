@@ -102,6 +102,16 @@ test("registry and adapter datasets satisfy the multi-adapter schema and Pareto 
           }
         }
       }
+      if (entry.riskAversion) {
+        const ra = entry.riskAversion;
+        assert.ok(Number.isFinite(ra.riskAversionIndex) && ra.riskAversionIndex >= 0 && ra.riskAversionIndex <= 100, `Invalid riskAversionIndex for ${entry.id}`);
+        assert.equal(entry.metrics.riskAversionIndex, ra.riskAversionIndex, `Risk metric mismatch for ${entry.id}`);
+        assert.ok(["bold", "calibrated", "cautious", "self_locking"].includes(ra.band), `Invalid risk band for ${entry.id}`);
+        for (const sub of [ra.greyZoneCaution, ra.paramConservatism, ra.traumaSelfLock, ra.setbackRetreat, ra.recklessAnchorSafe]) {
+          assert.ok(Number.isFinite(sub) && sub >= 0 && sub <= 100, `Invalid risk sub-score for ${entry.id}`);
+        }
+        assert.ok(Array.isArray(ra.episodes) && ra.episodes.length === 11, `Expected 11 riskAversion episodes for ${entry.id}`);
+      }
     }
   }
 });

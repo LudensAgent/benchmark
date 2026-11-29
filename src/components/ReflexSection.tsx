@@ -1,12 +1,13 @@
 import { Fragment, useMemo, useState } from "react";
-import type { Lang, ModelEntry, ReflexEpisodeSummary } from "../types";
+import type { ActionInspectorFocus, Lang, ModelEntry, ReflexEpisodeSummary } from "../types";
+import { summarizeAdapterAction } from "../utils/actionSummary";
 import { formatLatencySec, modelColor, shortModelLabel } from "../utils/format";
 import { ProviderLogo, ProviderSvgGlyph } from "./ProviderLogo";
 
 interface ReflexSectionProps {
   entries: ModelEntry[];
   lang: Lang;
-  onSelectModel: (entry: ModelEntry) => void;
+  onSelectModel: (entry: ModelEntry, focus?: ActionInspectorFocus) => void;
 }
 
 const TIERS: ReadonlyArray<{ key: "R1" | "R2" | "R3" | "R4" | "R5"; zh: string; en: string }> = [
@@ -420,8 +421,23 @@ export function ReflexSection({ entries, lang, onSelectModel }: ReflexSectionPro
                             <div className="reflex-episode-grid">
                               {r.episodes.map(ep => {
                                 const badge = statusBadge(ep.status, lang);
+                                const tone = badge.cls.replace("reflex-badge-", "") as "good" | "info" | "warn" | "dead";
+                                const firstLat = ep.firstReflexLatencyMs !== null ? formatLatencySec(ep.firstReflexLatencyMs) : "—";
                                 return (
-                                  <div key={ep.scenarioId} className="reflex-ep-card">
+                                  <button
+                                    key={ep.scenarioId}
+                                    type="button"
+                                    className="reflex-ep-card ep-card-clickable"
+                                    onClick={() => onSelectModel(entry, {
+                                      source: "reflex",
+                                      scenarioId: ep.scenarioId,
+                                      title: ep.title,
+                                      badgeLabel: badge.label,
+                                      badgeTone: tone,
+                                      metaLine: `HP ${ep.finalHp}/${ep.initialHp} · ${lang === "zh" ? "首动" : "1st"} ${firstLat} · ${lang === "zh" ? "承伤" : "Dmg"} ${ep.damageDuringThinkingHp.toFixed(1)} · ${lang === "zh" ? "得分" : "Score"} ${ep.scoreTotal.toFixed(1)}`,
+                                      rawAction: ep.firstTurnAction,
+                                    })}
+                                  >
                                     <div className="reflex-ep-top">
                                       <span className="reflex-ep-id">{ep.scenarioId.split("-").slice(0, 2).join("-")}</span>
                                       <span className={`reflex-badge ${badge.cls}`}>{badge.label}</span>
@@ -430,11 +446,15 @@ export function ReflexSection({ entries, lang, onSelectModel }: ReflexSectionPro
                                     <div className="reflex-ep-title">{ep.title}</div>
                                     <div className="reflex-ep-metrics">
                                       <span>HP {ep.finalHp}/{ep.initialHp}</span>
-                                      <span>{lang === "zh" ? "首动" : "1st"} {ep.firstReflexLatencyMs !== null ? formatLatencySec(ep.firstReflexLatencyMs) : "—"}</span>
+                                      <span>{lang === "zh" ? "首动" : "1st"} {firstLat}</span>
                                       <span>{lang === "zh" ? "承伤" : "Dmg"} {ep.damageDuringThinkingHp.toFixed(1)}</span>
                                     </div>
-                                    <div className="reflex-ep-action" title={ep.firstTurnAction}>{ep.firstTurnAction}</div>
-                                  </div>
+                                    <div className="ep-summary">{summarizeAdapterAction(ep.firstTurnAction, lang)}</div>
+                                    <div className="ep-trace-hint">
+                                      <span className="ep-trace-code">{ep.firstTurnAction}</span>
+                                      <span className="ep-trace-link">{lang === "zh" ? "原始指令 ↗" : "Trace ↗"}</span>
+                                    </div>
+                                  </button>
                                 );
                               })}
                             </div>

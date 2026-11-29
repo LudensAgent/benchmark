@@ -7,10 +7,11 @@ import { LeaderboardTable } from "./components/LeaderboardTable";
 import { ModelDrawer } from "./components/ModelDrawer";
 import { OverviewPage } from "./components/OverviewPage";
 import { ReflexSection } from "./components/ReflexSection";
+import { RiskAversionSection } from "./components/RiskAversionSection";
 import { TopNav } from "./components/TopNav";
 import { dict, pickText } from "./i18n";
 import { formatLatencySec, shortModelLabel } from "./utils/format";
-import type { AdapterDataset, BenchmarkRegistry, Lang, ModelEntry, PageView, Theme } from "./types";
+import type { ActionInspectorFocus, AdapterDataset, BenchmarkRegistry, Lang, ModelEntry, PageView, Theme } from "./types";
 
 export function App() {
   const [lang, setLang] = useState<Lang>("zh");
@@ -26,8 +27,12 @@ export function App() {
   const [tier, setTier] = useState("all");
   const [paretoOnly, setParetoOnly] = useState(false);
   const [compareIds, setCompareIds] = useState<string[]>([]);
-  const [inspected, setInspected] = useState<ModelEntry | null>(null);
+  const [inspected, setInspected] = useState<{ entry: ModelEntry; focus?: ActionInspectorFocus } | null>(null);
   const [activeSection, setActiveSection] = useState<string>("leaderboard");
+
+  const handleSelectModel = (entry: ModelEntry, focus?: ActionInspectorFocus) => {
+    setInspected({ entry, focus });
+  };
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -92,6 +97,9 @@ export function App() {
     }
     if (activeAdapter.entries.some(e => e.reflex)) {
       items.push({ id: "reflex", label: lang === "zh" ? "遇敌反应" : "Combat Reflex" });
+    }
+    if (activeAdapter.entries.some(e => e.riskAversion)) {
+      items.push({ id: "risk-aversion", label: lang === "zh" ? "风险厌恶度" : "Risk Aversion" });
     }
     if (activeAdapter.entries.some(e => e.behavioralProfile)) {
       items.push({ id: "personality", label: lang === "zh" ? "玩法偏好" : "Play Style" });
@@ -280,7 +288,7 @@ export function App() {
                   onParetoOnlyChange={setParetoOnly}
                   onToggleCompare={toggleCompare}
                   onOpenCompare={() => setView("compare")}
-                  onSelectModel={setInspected}
+                  onSelectModel={handleSelectModel}
                 />
               </div>
             </section>
@@ -289,26 +297,32 @@ export function App() {
               adapter={activeAdapter}
               entries={filteredEntries}
               lang={lang}
-              onSelectModel={setInspected}
+              onSelectModel={handleSelectModel}
             />
 
             <ReflexSection
               entries={filteredEntries}
               lang={lang}
-              onSelectModel={setInspected}
+              onSelectModel={handleSelectModel}
+            />
+
+            <RiskAversionSection
+              entries={filteredEntries}
+              lang={lang}
+              onSelectModel={handleSelectModel}
             />
 
             <BehavioralFingerprintSection
               entries={filteredEntries}
               lang={lang}
-              onSelectModel={setInspected}
+              onSelectModel={handleSelectModel}
             />
 
             <BreakdownMatrix
               adapter={activeAdapter}
               entries={filteredEntries}
               lang={lang}
-              onSelectModel={setInspected}
+              onSelectModel={handleSelectModel}
               onOpenCompare={() => setView("compare")}
             />
           </main>
@@ -341,7 +355,14 @@ export function App() {
         Ludens Benchmark · Schema-Driven Multi-Adapter Autonomous Agent Evaluation Showcase
       </footer>
 
-      <ModelDrawer entry={inspected} lang={lang} onClose={() => setInspected(null)} />
+      <ModelDrawer
+        entry={inspected?.entry ?? null}
+        focus={inspected?.focus ?? null}
+        lang={lang}
+        onClearFocus={() => setInspected(prev => (prev ? { entry: prev.entry } : null))}
+        onSelectFocus={focus => setInspected(prev => (prev ? { entry: prev.entry, focus } : null))}
+        onClose={() => setInspected(null)}
+      />
     </>
   );
 }

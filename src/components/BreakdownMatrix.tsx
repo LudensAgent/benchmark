@@ -1,14 +1,15 @@
 import { useMemo } from "react";
 import { pickText } from "../i18n";
-import type { AdapterDataset, Lang, ModelEntry } from "../types";
-import { formatMetric, modelColor, shortModelLabel } from "../utils/format";
+import type { ActionInspectorFocus, AdapterDataset, Lang, ModelEntry } from "../types";
+import { summarizeAdapterAction } from "../utils/actionSummary";
+import { formatLatencySec, formatMetric, modelColor, shortModelLabel } from "../utils/format";
 import { ProviderLogo } from "./ProviderLogo";
 
 interface BreakdownMatrixProps {
   adapter: AdapterDataset;
   entries: ModelEntry[];
   lang: Lang;
-  onSelectModel: (entry: ModelEntry) => void;
+  onSelectModel: (entry: ModelEntry, focus?: ActionInspectorFocus) => void;
   onOpenCompare: () => void;
 }
 
@@ -163,13 +164,38 @@ export function BreakdownMatrix({ adapter, entries, lang, onSelectModel, onOpenC
                     {entries.map(entry => {
                       const sample = entry.caseSamples.find(c => `${c.pack}:${c.caseId}` === item.key);
                       if (!sample) return null;
+                      const focusPayload: ActionInspectorFocus = {
+                        source: "case",
+                        scenarioId: `[${sample.category}] ${sample.caseId}`,
+                        title: `${sample.pack} · ${sample.caseId}`,
+                        badgeLabel: `${sample.passed ? "PASS" : "FAIL"} ${sample.score}`,
+                        badgeTone: sample.passed ? (sample.score === 100 ? "good" : "warn") : "dead",
+                        metaLine: `${lang === "zh" ? "耗时" : "Latency"} ${formatLatencySec(sample.latencyMs)}`,
+                        rawAction: sample.calls,
+                        failures: sample.failures,
+                      };
                       return (
-                        <div key={entry.id} className="evidence-row">
+                        <div
+                          key={entry.id}
+                          className="evidence-row evidence-row-btn"
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => onSelectModel(entry, focusPayload)}
+                          onKeyDown={e => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              onSelectModel(entry, focusPayload);
+                            }
+                          }}
+                        >
                           <span style={{ fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap" }}>
                             <ProviderLogo provider={entry.provider} size={14} color={modelColor(entry)} />
                             {shortModelLabel(entry)}
                           </span>
-                          <span className="case-calls">{sample.calls}</span>
+                          <span className="evidence-action-col">
+                            <span className="case-summary">{summarizeAdapterAction(sample.calls, lang)}</span>
+                            <span className="case-calls-muted">{sample.calls}</span>
+                          </span>
                           <span
                             style={{ textAlign: "right", fontFamily: "var(--mono)", fontSize: 11.5 }}
                             className={sample.passed ? (sample.score === 100 ? "val-good" : "val-warn") : "val-bad"}

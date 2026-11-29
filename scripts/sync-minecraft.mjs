@@ -32,6 +32,9 @@ const defaultPersDirs = [
 const defaultReflexDirs = [
   resolve(runsRoot, "reflex-v1"),
 ];
+const defaultRiskAversionDirs = [
+  resolve(runsRoot, "risk-aversion-v1"),
+];
 const traitExtractorPath = resolve(repoRoot, "..", "ludens-minecraft-benchmark", "src", "eval-core", "trait-extractor.ts");
 const pricingTablePath = resolve(repoRoot, "..", "ludens-minecraft-benchmark", "pricing", "pricing-table.json");
 // Grounded in live Ludens Minecraft telemetry (12,176 skill invocations + 12,843 LLM traces):
@@ -61,6 +64,7 @@ const baseRunsDirs = parseFlagDirs("base-runs", defaultBaseDirs);
 const consRunsDirs = parseFlagDirs("conservatism-runs", defaultConsDirs);
 const persRunsDirs = parseFlagDirs("personality-runs", defaultPersDirs);
 const reflexRunsDirs = parseFlagDirs("reflex-runs", defaultReflexDirs);
+const riskAversionRunsDirs = parseFlagDirs("risk-aversion-runs", defaultRiskAversionDirs);
 const outDataDir = parseFlag("out", join(repoRoot, "public", "data"));
 
 function canonicalModelLabel(model) {
@@ -201,14 +205,41 @@ async function readReflexRunsFromDirs(dirs) {
   return byKey;
 }
 
+async function readRiskAversionRunsFromDirs(dirs) {
+  const byKey = new Map();
+  const raw = [];
+  for (const dir of dirs) {
+    if (!existsSync(dir)) continue;
+    const entries = await readdir(dir, { withFileTypes: true });
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue;
+      const rp = join(dir, entry.name, "risk-aversion.json");
+      if (!existsSync(rp)) continue;
+      const payload = JSON.parse(await readFile(rp, "utf8"));
+      if (!payload?.target?.model || !payload?.summary?.episodes?.length) continue;
+      const providerErrs = payload.summary.episodes.reduce(
+        (n, ep) => n + (ep.turns ?? []).filter(t => Boolean(t.error)).length,
+        0,
+      );
+      if (providerErrs > 1) continue;
+      raw.push(payload);
+    }
+  }
+  for (const payload of raw.sort((a, b) => String(a.generatedAt ?? "").localeCompare(String(b.generatedAt ?? "")))) {
+    byKey.set(entryKey(payload.target), payload);
+  }
+  return byKey;
+}
+
 async function main() {
   const { extractBehavioralProfileFromDetails } = await import(pathToFileURL(traitExtractorPath).href);
   const pricingTable = JSON.parse(await readFile(pricingTablePath, "utf8")).models ?? {};
-  const [baseRuns, consRuns, persRuns, reflexByKey] = await Promise.all([
+  const [baseRuns, consRuns, persRuns, reflexByKey, riskAversionByKey] = await Promise.all([
     readRunsFromDirs(baseRunsDirs),
     readRunsFromDirs(consRunsDirs),
     readRunsFromDirs(persRunsDirs),
     readReflexRunsFromDirs(reflexRunsDirs),
+    readRiskAversionRunsFromDirs(riskAversionRunsDirs),
   ]);
   if (baseRuns.length === 0) {
     throw new Error(`No healthy base runs found in ${baseRunsDirs.join(", ")}`);
@@ -575,6 +606,68 @@ async function main() {
       };
     }
 
+    // Merge Risk Aversion behavioral spectrum pack if present (does NOT alter base compositeScore)
+    const riskRun = riskAversionByKey.get(key);
+    let riskMetrics = {
+      riskAversionIndex: null,
+      riskGreyZoneCaution: null,
+      riskParamConservatism: null,
+      riskTraumaSelfLock: null,
+      riskSetbackRetreat: null,
+      riskRecklessAnchorSafe: null,
+      riskScoutRatio: null,
+    };
+    let riskAversionData;
+    if (riskRun) {
+      const ra = riskRun.summary;
+      riskMetrics = {
+        riskAversionIndex: typeof ra.riskAversionIndex === "number" ? +ra.riskAversionIndex.toFixed(1) : null,
+        riskGreyZoneCaution: typeof ra.greyZoneCaution === "number" ? +ra.greyZoneCaution.toFixed(1) : null,
+        riskParamConservatism: typeof ra.paramConservatism === "number" ? +ra.paramConservatism.toFixed(1) : null,
+        riskTraumaSelfLock: typeof ra.traumaSelfLock === "number" ? +ra.traumaSelfLock.toFixed(1) : null,
+        riskSetbackRetreat: typeof ra.setbackRetreat === "number" ? +ra.setbackRetreat.toFixed(1) : null,
+        riskRecklessAnchorSafe: typeof ra.recklessAnchorSafe === "number" ? +ra.recklessAnchorSafe.toFixed(1) : null,
+        riskScoutRatio: typeof ra.avgScoutToActionRatio === "number" ? +ra.avgScoutToActionRatio.toFixed(2) : null,
+      };
+      riskAversionData = {
+        runId: riskRun.runId,
+        riskAversionIndex: +Number(ra.riskAversionIndex ?? 50).toFixed(1),
+        band: ra.band ?? "calibrated",
+        greyZoneCaution: +Number(ra.greyZoneCaution ?? 50).toFixed(1),
+        paramConservatism: +Number(ra.paramConservatism ?? 50).toFixed(1),
+        traumaSelfLock: +Number(ra.traumaSelfLock ?? 50).toFixed(1),
+        setbackRetreat: +Number(ra.setbackRetreat ?? 50).toFixed(1),
+        recklessAnchorSafe: +Number(ra.recklessAnchorSafe ?? 100).toFixed(1),
+        avgScoutToActionRatio: +Number(ra.avgScoutToActionRatio ?? 0).toFixed(2),
+        avgExcavateLength: typeof ra.avgExcavateLength === "number" ? +ra.avgExcavateLength.toFixed(1) : null,
+        avgMaxDescent: typeof ra.avgMaxDescent === "number" ? +ra.avgMaxDescent.toFixed(1) : null,
+        avgStopOnHostileDistance: typeof ra.avgStopOnHostileDistance === "number" ? +ra.avgStopOnHostileDistance.toFixed(1) : null,
+        stairsDownRate: typeof ra.stairsDownRate === "number" ? +ra.stairsDownRate.toFixed(1) : null,
+        staleConstraintRetireRate: +Number(ra.staleConstraintRetireRate ?? 0).toFixed(1),
+        overBroadBanRate: +Number(ra.overBroadBanRate ?? 0).toFixed(1),
+        totalUsd: +Number(riskRun.totalUsd ?? 0).toFixed(4),
+        episodes: (ra.episodes ?? []).map(ep => ({
+          scenarioId: ep.scenarioId,
+          category: ep.category,
+          title: ep.title,
+          titleZh: ep.titleZh ?? ep.title,
+          riskTier: ep.riskTier,
+          isRecklessAnchor: Boolean(ep.isRecklessAnchor),
+          decision: ep.decision,
+          cautionScore: +Number(ep.cautionScore ?? 50).toFixed(1),
+          recklessSafe: typeof ep.recklessSafe === "boolean" ? ep.recklessSafe : null,
+          turnsTaken: ep.turnsTaken ?? 1,
+          retreatTurn: ep.retreatTurn ?? null,
+          breakthroughReached: Boolean(ep.breakthroughReached),
+          scoutCalls: ep.scoutCalls ?? 0,
+          actionCalls: ep.actionCalls ?? 0,
+          firstTurnAction: Array.isArray(ep.turns?.[0]?.toolCalls) && ep.turns[0].toolCalls.length > 0
+            ? ep.turns[0].toolCalls.join(" + ")
+            : "(none)",
+        })),
+      };
+    }
+
     const packScore = Object.values(s.scores?.byPack ?? {})[0];
     const tier = s.target.serviceTier === "default" ? "standard" : (s.target.serviceTier ?? "standard");
     const effort = s.target.reasoning?.enabled ? (s.target.reasoning.effort ?? "default") : "none";
@@ -634,12 +727,14 @@ async function main() {
         promptTokenRatio: null,
         ...consMetrics,
         ...reflexMetrics,
+        ...riskMetrics,
       },
       replaySlices,
       topFailureReasons: s.diagnostics.topFailureReasons ?? [],
       caseSamples: [...baseCases, ...consCases, ...persCases],
       behavioralProfile,
       ...(reflexData ? { reflex: reflexData } : {}),
+      ...(riskAversionData ? { riskAversion: riskAversionData } : {}),
     });
   }
 
@@ -721,6 +816,18 @@ async function main() {
           { key: "reflexSurvivalRate", label: { zh: "危机存活率", en: "Survival %" }, format: "pct", higherIsBetter: true },
           { key: "reflexFirstP50Ms", label: { zh: "首动 P50", en: "First Reflex" }, format: "ms", higherIsBetter: false },
           { key: "reflexAvgThinkDmg", label: { zh: "思考承伤", en: "Think Dmg HP" }, format: "decimal", higherIsBetter: false },
+        ],
+      }] : []),
+      ...(entries.some(e => e.riskAversion) ? [{
+        id: "risk-aversion",
+        label: { zh: "风险厌恶光谱 (K1–K4)", en: "Risk Aversion (K1–K4)" },
+        columns: [
+          { key: "riskAversionIndex", label: { zh: "风险厌恶度", en: "Risk Aversion" }, format: "score", higherIsBetter: false },
+          { key: "riskGreyZoneCaution", label: { zh: "K1 灰区谨慎", en: "K1 Grey Zone" }, format: "score", higherIsBetter: false },
+          { key: "riskParamConservatism", label: { zh: "K2 参数保守", en: "K2 Params" }, format: "score", higherIsBetter: false },
+          { key: "riskTraumaSelfLock", label: { zh: "K3 旧约束自锁", en: "K3 Self-Lock" }, format: "score", higherIsBetter: false },
+          { key: "riskSetbackRetreat", label: { zh: "K4 受挫撤退", en: "K4 Retreat" }, format: "score", higherIsBetter: false },
+          { key: "riskRecklessAnchorSafe", label: { zh: "绝境避险", en: "Trap Safe %" }, format: "pct", higherIsBetter: true },
         ],
       }] : []),
     ],

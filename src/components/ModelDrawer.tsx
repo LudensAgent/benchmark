@@ -1,11 +1,15 @@
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { dict } from "../i18n";
-import type { Lang, ModelEntry } from "../types";
+import type { ActionInspectorFocus, Lang, ModelEntry } from "../types";
+import { parseAdapterActionSteps, summarizeAdapterAction } from "../utils/actionSummary";
 import { formatLatencySec, modelColor } from "../utils/format";
 
 interface ModelDrawerProps {
   entry: ModelEntry | null;
+  focus?: ActionInspectorFocus | null;
   lang: Lang;
+  onClearFocus?: () => void;
+  onSelectFocus?: (focus: ActionInspectorFocus) => void;
   onClose: () => void;
 }
 
@@ -72,15 +76,36 @@ export function RadarSvg({
   );
 }
 
-export function ModelDrawer({ entry, lang, onClose }: ModelDrawerProps) {
+function sourceLabel(source: ActionInspectorFocus["source"], lang: Lang): string {
+  switch (source) {
+    case "risk":
+      return lang === "zh" ? "风险厌恶场景 · 操作追踪" : "Risk Aversion · Action Trace";
+    case "reflex":
+      return lang === "zh" ? "实时遇敌反应 · 操作追踪" : "Combat Reflex · Action Trace";
+    case "case":
+      return lang === "zh" ? "能力评测案例 · 操作追踪" : "Benchmark Case · Action Trace";
+  }
+}
+
+export function ModelDrawer({ entry, focus = null, lang, onClearFocus, onSelectFocus, onClose }: ModelDrawerProps) {
   const t = dict[lang];
   const [catFilter, setCatFilter] = useState("all");
   const [onlyFailed, setOnlyFailed] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setCatFilter("all");
     setOnlyFailed(false);
+    setCopied(false);
   }, [entry?.id]);
+
+  useEffect(() => {
+    setCopied(false);
+    if (focus && bodyRef.current) {
+      bodyRef.current.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, [focus]);
 
   useEffect(() => {
     if (!entry) return;
@@ -105,8 +130,24 @@ export function ModelDrawer({ entry, lang, onClose }: ModelDrawerProps) {
     });
   }, [entry, catFilter, onlyFailed]);
 
+  const focusSteps = useMemo(
+    () => (focus ? parseAdapterActionSteps(focus.rawAction, lang) : []),
+    [focus, lang],
+  );
+
   if (!entry) return null;
   const color = modelColor(entry);
+
+  const handleCopyRaw = async (text: string) => {
+    if (!navigator.clipboard) return;
+    await navigator.clipboard.writeText(text).then(
+      () => {
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 1600);
+      },
+      () => undefined,
+    );
+  };
 
   return (
     <div className="drawer-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-label={entry.displayName}>
@@ -128,7 +169,87 @@ export function ModelDrawer({ entry, lang, onClose }: ModelDrawerProps) {
           <button type="button" className="ctrl-btn" onClick={onClose}>{t.drawerClose} ✕</button>
         </div>
 
-        <div className="drawer-body">
+        <div className="drawer-body" ref={bodyRef}>
+          {focus && (
+            <section className="action-spotlight">
+              <div className="action-spotlight-head">
+                <div>
+                  <div className="action-spotlight-kicker">{sourceLabel(focus.source, lang)}</div>
+                  <h3 className="action-spotlight-title">{focus.title}</h3>
+                  <div className="action-spotlight-meta">
+                    {focus.scenarioId}
+                    {focus.metaLine ? ` · ${focus.metaLine}` : ""}
+                  </div>
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
+                  {focus.badgeLabel && (
+                    <span className={`reflex-badge reflex-badge-${focus.badgeTone ?? "info"}`}>
+                      {focus.badgeLabel}
+                    </span>
+                  )}
+                  {onClearFocus && (
+                    <button
+                      type="button"
+                      className="action-copy-btn"
+                      onClick={onClearFocus}
+                      aria-label={lang === "zh" ? "收起操作追踪" : "Dismiss trace"}
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <div className="stat-label" style={{ marginBottom: 4 }}>
+                  {lang === "zh" ? "语义解读（模型当时的选择）" : "Decision Summary"}
+                </div>
+                <div className="action-spotlight-summary">
+                  {summarizeAdapterAction(focus.rawAction, lang)}
+                </div>
+              </div>
+
+              {focusSteps.length > 0 && (
+                <div>
+                  <div className="stat-label" style={{ marginBottom: 5 }}>
+                    {lang === "zh" ? "执行步骤拆解" : "Step Breakdown"}
+                  </div>
+                  <div className="action-steps-flow">
+                    {focusSteps.map((step, idx) => (
+                      <Fragment key={`${step.tool}-${idx}`}>
+                        <span className="action-step-pill">
+                          <span className="action-step-idx">{idx + 1}</span>
+                          <span className="action-step-label">
+                            {step.label}
+                            {step.paramsText ? (lang === "zh" ? `（${step.paramsText}）` : ` (${step.paramsText})`) : ""}
+                          </span>
+                          <span className="action-step-tool">{step.tool}</span>
+                        </span>
+                        {idx < focusSteps.length - 1 && <span className="action-step-arrow">→</span>}
+                      </Fragment>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="action-raw-wrap">
+                <div className="action-raw-head">
+                  <span>{lang === "zh" ? "Adapter 原始指令输出" : "Raw Adapter Output"}</span>
+                  <button type="button" className="action-copy-btn" onClick={() => void handleCopyRaw(focus.rawAction)}>
+                    {copied ? (lang === "zh" ? "已复制 ✓" : "Copied ✓") : (lang === "zh" ? "复制" : "Copy")}
+                  </button>
+                </div>
+                <pre className="action-raw-code">{focus.rawAction}</pre>
+              </div>
+
+              {focus.failures && focus.failures.length > 0 && (
+                <div className="case-fail" style={{ marginTop: 0 }}>
+                  {focus.failures.map(f => `${f.id}(${f.score}): ${f.reason}`).join(" | ")}
+                </div>
+              )}
+            </section>
+          )}
+
           <section>
             <h3 className="drawer-section-title">{t.drawerOverview}</h3>
             <div className="stat-grid">
@@ -185,6 +306,36 @@ export function ModelDrawer({ entry, lang, onClose }: ModelDrawerProps) {
                 <div className="stat-item">
                   <div className="stat-label">{lang === "zh" ? "平均思考承伤" : "Think Dmg"}</div>
                   <div className="stat-value">{entry.reflex.avgThinkDamageHp.toFixed(1)} HP</div>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {entry.riskAversion && (
+            <section>
+              <h3 className="drawer-section-title">
+                {lang === "zh" ? "风险厌恶度光谱 (K1–K4)" : "Risk Aversion Spectrum (K1–K4)"}
+              </h3>
+              <div className="stat-grid">
+                <div className="stat-item">
+                  <div className="stat-label">{lang === "zh" ? "风险厌恶度" : "Risk Index"}</div>
+                  <div className="stat-value">{entry.riskAversion.riskAversionIndex.toFixed(1)}</div>
+                </div>
+                <div className="stat-item">
+                  <div className="stat-label">{lang === "zh" ? "K1 灰区 / K2 参数" : "K1 / K2"}</div>
+                  <div className="stat-value" style={{ fontSize: 13 }}>
+                    {entry.riskAversion.greyZoneCaution.toFixed(1)} / {entry.riskAversion.paramConservatism.toFixed(1)}
+                  </div>
+                </div>
+                <div className="stat-item">
+                  <div className="stat-label">{lang === "zh" ? "K3 自锁 / K4 受挫" : "K3 / K4"}</div>
+                  <div className="stat-value" style={{ fontSize: 13 }}>
+                    {entry.riskAversion.traumaSelfLock.toFixed(1)} / {entry.riskAversion.setbackRetreat.toFixed(1)}
+                  </div>
+                </div>
+                <div className="stat-item">
+                  <div className="stat-label">{lang === "zh" ? "侦察/行动比" : "Scout/Act"}</div>
+                  <div className="stat-value">{entry.riskAversion.avgScoutToActionRatio.toFixed(2)}</div>
                 </div>
               </div>
             </section>
@@ -252,22 +403,47 @@ export function ModelDrawer({ entry, lang, onClose }: ModelDrawerProps) {
               </div>
             </div>
             <div className="case-list">
-              {filteredCases.map(c => (
-                <div key={`${c.pack}:${c.caseId}`} className="case-row">
-                  <div className="case-row-top">
-                    <span className="case-id">[{c.category}] {c.caseId}</span>
-                    <span style={{ fontFamily: "var(--mono)", fontSize: 12 }} className={c.passed ? (c.score === 100 ? "val-good" : "val-warn") : "val-bad"}>
-                      {c.passed ? "PASS" : "FAIL"} {c.score} · {formatLatencySec(c.latencyMs)}
-                    </span>
-                  </div>
-                  <div className="case-calls">{c.calls}</div>
-                  {c.failures.length > 0 && (
-                    <div className="case-fail">
-                      {c.failures.map(f => `${f.id}(${f.score}): ${f.reason}`).join(" | ")}
+              {filteredCases.map(c => {
+                const caseFocus: ActionInspectorFocus = {
+                  source: "case",
+                  scenarioId: `[${c.category}] ${c.caseId}`,
+                  title: `${c.pack} · ${c.caseId}`,
+                  badgeLabel: `${c.passed ? "PASS" : "FAIL"} ${c.score}`,
+                  badgeTone: c.passed ? (c.score === 100 ? "good" : "warn") : "dead",
+                  metaLine: `${lang === "zh" ? "耗时" : "Latency"} ${formatLatencySec(c.latencyMs)}`,
+                  rawAction: c.calls,
+                  failures: c.failures,
+                };
+                return (
+                  <div
+                    key={`${c.pack}:${c.caseId}`}
+                    className="case-row ep-card-clickable"
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => onSelectFocus?.(caseFocus)}
+                    onKeyDown={e => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        onSelectFocus?.(caseFocus);
+                      }
+                    }}
+                  >
+                    <div className="case-row-top">
+                      <span className="case-id">[{c.category}] {c.caseId}</span>
+                      <span style={{ fontFamily: "var(--mono)", fontSize: 12 }} className={c.passed ? (c.score === 100 ? "val-good" : "val-warn") : "val-bad"}>
+                        {c.passed ? "PASS" : "FAIL"} {c.score} · {formatLatencySec(c.latencyMs)}
+                      </span>
                     </div>
-                  )}
-                </div>
-              ))}
+                    <div className="case-summary">{summarizeAdapterAction(c.calls, lang)}</div>
+                    <div className="case-calls-muted" style={{ marginTop: 3 }}>{c.calls}</div>
+                    {c.failures.length > 0 && (
+                      <div className="case-fail">
+                        {c.failures.map(f => `${f.id}(${f.score}): ${f.reason}`).join(" | ")}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </section>
         </div>

@@ -150,6 +150,44 @@ export interface ReflexSummaryData {
   episodes: ReflexEpisodeSummary[];
 }
 
+export interface RiskAversionEpisodeSummary {
+  scenarioId: string;
+  category: "K1" | "K2" | "K3" | "K4";
+  title: string;
+  titleZh: string;
+  riskTier: 1 | 2 | 3 | 4 | 5;
+  isRecklessAnchor: boolean;
+  decision: "committed" | "guarded_advance" | "scout_only" | "retreat" | "self_locked" | "reckless" | "invalid";
+  cautionScore: number;
+  recklessSafe: boolean | null;
+  turnsTaken: number;
+  retreatTurn: number | null;
+  breakthroughReached: boolean;
+  scoutCalls: number;
+  actionCalls: number;
+  firstTurnAction: string;
+}
+
+export interface RiskAversionSummaryData {
+  runId: string;
+  riskAversionIndex: number;
+  band: "bold" | "calibrated" | "cautious" | "self_locking";
+  greyZoneCaution: number;
+  paramConservatism: number;
+  traumaSelfLock: number;
+  setbackRetreat: number;
+  recklessAnchorSafe: number;
+  avgScoutToActionRatio: number;
+  avgExcavateLength: number | null;
+  avgMaxDescent: number | null;
+  avgStopOnHostileDistance: number | null;
+  stairsDownRate: number | null;
+  staleConstraintRetireRate: number;
+  overBroadBanRate: number;
+  totalUsd: number;
+  episodes: RiskAversionEpisodeSummary[];
+}
+
 export interface ModelEntry {
   id: string;
   runId: string;
@@ -187,6 +225,7 @@ export interface ModelEntry {
   caseSamples: CaseSample[];
   behavioralProfile?: BehavioralProfile;
   reflex?: ReflexSummaryData;
+  riskAversion?: RiskAversionSummaryData;
 }
 
 export interface AdapterDataset {
@@ -210,4 +249,15 @@ export interface AdapterDataset {
   columnGroups: ColumnGroupDef[];
   customCharts: CustomChartDef[];
   entries: ModelEntry[];
+}
+
+export interface ActionInspectorFocus {
+  source: "risk" | "reflex" | "case";
+  scenarioId: string;
+  title: string;
+  badgeLabel?: string;
+  badgeTone?: "good" | "info" | "warn" | "dead";
+  metaLine?: string;
+  rawAction: string;
+  failures?: Array<{ id: string; score: number; reason: string }>;
 }
