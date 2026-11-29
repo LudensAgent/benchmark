@@ -321,7 +321,7 @@ export function ChartsSection({ adapter, entries, lang, onSelectModel }: ChartsS
                     size={15}
                     color={
                       /deepseek/i.test(prov) ? "#4D6BFE"
-                        : /anthropic/i.test(prov) ? "#0D9488"
+                        : /anthropic/i.test(prov) ? "#D97757"
                           : /google|gemini/i.test(prov) ? "#2563EB"
                             : "var(--accent)"
                     }
