@@ -1,0 +1,36 @@
+import type { MetricColumnDef, ModelEntry } from "../types";
+
+const FALLBACK_PALETTE = ["var(--accent)", "var(--emerald)", "var(--lavender)", "var(--coral)", "var(--gold)", "var(--sky)"];
+
+export function modelColor(entry: Pick<ModelEntry, "model" | "serviceTier" | "provider">): string {
+  if (/astra/i.test(entry.model)) return "var(--accent)";
+  if (/terra/i.test(entry.model) && entry.serviceTier === "flex") return "var(--emerald)";
+  if (/terra/i.test(entry.model)) return "var(--coral)";
+  if (/luna/i.test(entry.model)) return "var(--lavender)";
+  if (/deepseek/i.test(entry.model) || /deepseek/i.test(entry.provider)) return "var(--gold)";
+  let hash = 0;
+  const key = `${entry.provider}:${entry.model}:${entry.serviceTier}`;
+  for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+  return FALLBACK_PALETTE[hash % FALLBACK_PALETTE.length] ?? "var(--sky)";
+}
+
+export function formatMetric(value: number | null | undefined, format: MetricColumnDef["format"], denominator?: number): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return "—";
+  switch (format) {
+    case "score": return value.toFixed(1);
+    case "pct": return `${value.toFixed(1)}%`;
+    case "usd": return `$${value.toFixed(2)}`;
+    case "ms": return `${(value / 1000).toFixed(2)}s`;
+    case "int": return String(Math.round(value));
+    case "ratio": return denominator ? `${Math.round(value)}/${denominator}` : String(Math.round(value));
+  }
+}
+
+export function formatLatencySec(ms: number): string {
+  return `${(ms / 1000).toFixed(2)}s`;
+}
+
+export function shortModelLabel(entry: ModelEntry): string {
+  const short = entry.model.replace(/^gpt-/, "");
+  return `${short} (${entry.serviceTier === "flex" ? "flex" : "std"})`;
+}

@@ -1,0 +1,52 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { test } from "node:test";
+
+const dataDir = resolve(import.meta.dirname, "..", "public", "data");
+
+test("registry and adapter datasets satisfy the multi-adapter schema and Pareto invariants", async () => {
+  const registry = JSON.parse(await readFile(resolve(dataDir, "registry.json"), "utf8"));
+  assert.equal(registry.schemaVersion, "1.0.0");
+  assert.ok(Array.isArray(registry.adapters) && registry.adapters.length >= 1);
+  assert.ok(registry.adapters.some(a => a.id === registry.defaultAdapterId));
+
+  for (const item of registry.adapters) {
+    const adapterPath = resolve(dataDir, "..", item.dataPath);
+    const dataset = JSON.parse(await readFile(adapterPath, "utf8"));
+    assert.equal(dataset.schemaVersion, "1.0.0");
+    assert.equal(dataset.id, item.id);
+    assert.equal(dataset.entries.length, item.entryCount);
+    assert.ok(dataset.entries.length > 0);
+
+    assert.ok(dataset.meta.name?.zh && dataset.meta.name?.en);
+    assert.ok(dataset.meta.description?.zh && dataset.meta.description?.en);
+
+    for (const group of dataset.columnGroups ?? []) {
+      assert.ok(group.label?.zh && group.label?.en);
+      for (const col of group.columns) {
+        assert.ok(col.label?.zh && col.label?.en);
+        assert.ok(dataset.entries.some(e => Object.hasOwn(e.metrics, col.key)), `Missing metric key ${col.key}`);
+      }
+    }
+    for (const chart of dataset.customCharts ?? []) {
+      assert.ok(chart.label?.zh && chart.label?.en && chart.xLabel?.zh && chart.yLabel?.en);
+      assert.ok(dataset.entries.some(e => Object.hasOwn(e.metrics, chart.xKey)), `Missing chart xKey ${chart.xKey}`);
+      assert.ok(dataset.entries.some(e => Object.hasOwn(e.metrics, chart.yKey)), `Missing chart yKey ${chart.yKey}`);
+    }
+
+    for (const entry of dataset.entries) {
+      assert.ok(Number.isFinite(entry.core.compositeScore) && entry.core.compositeScore >= 0 && entry.core.compositeScore <= 100);
+      assert.ok(Number.isFinite(entry.core.replayHourlyUsd) && entry.core.replayHourlyUsd >= 0);
+      assert.ok(Number.isFinite(entry.core.latencyP50Ms) && Number.isFinite(entry.core.latencyP90Ms));
+      assert.ok(Array.isArray(entry.caseSamples) && entry.caseSamples.length > 0);
+      const dominated = dataset.entries.some(other =>
+        other.id !== entry.id
+        && other.core.compositeScore >= entry.core.compositeScore
+        && other.core.replayHourlyUsd <= entry.core.replayHourlyUsd
+        && (other.core.compositeScore > entry.core.compositeScore || other.core.replayHourlyUsd < entry.core.replayHourlyUsd),
+      );
+      assert.equal(entry.core.paretoOptimal, !dominated, `Pareto flag mismatch for ${entry.id}`);
+    }
+  }
+});

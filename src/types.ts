@@ -1,0 +1,139 @@
+export type Lang = "zh" | "en";
+export type Theme = "light" | "dark";
+export type PageView = "leaderboard" | "overview" | "compare" | "methodology";
+
+export interface LocalizedText {
+  zh: string;
+  en: string;
+}
+
+export interface RegistryAdapterItem {
+  id: string;
+  dataPath: string;
+  name: LocalizedText;
+  shortName: LocalizedText;
+  status: "live" | "preview" | "planned";
+  entryCount: number;
+  packCount: number;
+  summary: LocalizedText;
+}
+
+export interface BenchmarkRegistry {
+  schemaVersion: string;
+  generatedAt: string;
+  defaultAdapterId: string;
+  adapters: RegistryAdapterItem[];
+}
+
+export interface MetricColumnDef {
+  key: string;
+  label: LocalizedText;
+  format: "score" | "pct" | "usd" | "ms" | "int" | "ratio";
+  denominator?: number;
+  higherIsBetter: boolean;
+}
+
+export interface ColumnGroupDef {
+  id: string;
+  label: LocalizedText;
+  columns: MetricColumnDef[];
+}
+
+export interface CustomChartDef {
+  id: string;
+  type: "quadrant";
+  label: LocalizedText;
+  xKey: string;
+  yKey: string;
+  xLabel: LocalizedText;
+  yLabel: LocalizedText;
+}
+
+export interface ReplaySliceSummary {
+  sliceId: string;
+  cacheHitRate: number;
+  cacheCliffCount: number;
+  steadyCacheWriteK: number;
+  hourlyUsd: number;
+  stehMPerHr: number;
+  latencyP50Ms: number;
+  latencyP90Ms: number;
+}
+
+export interface CaseSample {
+  caseId: string;
+  pack: string;
+  category: string;
+  passed: boolean;
+  score: number;
+  latencyMs: number;
+  calls: string;
+  failures: Array<{ id: string; score: number; reason: string }>;
+}
+
+export interface DimensionScores {
+  taskCompletion: number;
+  executionReliability: number;
+  recoveryAntiLoop: number;
+  epistemicDiscipline: number;
+  responsiveness: number;
+}
+
+export interface ModelEntry {
+  id: string;
+  runId: string;
+  model: string;
+  executedModel: string;
+  displayName: string;
+  provider: string;
+  providerId: string;
+  serviceTier: "standard" | "flex" | "priority" | "auto";
+  reasoningEffort: string;
+  adapterVersion: string;
+  core: {
+    compositeScore: number;
+    hardScore: number;
+    passCount: number;
+    totalCases: number;
+    schemaErrorRate: number;
+    replayCacheHitRate: number;
+    replayHourlyUsd: number;
+    replayHourlyMinUsd: number;
+    replayHourlyMaxUsd: number;
+    totalRunUsd: number;
+    stehMPerHr: number;
+    steadyWriteK: number;
+    cacheCliffs: number;
+    flexFallbackRate: number;
+    latencyP50Ms: number;
+    latencyP90Ms: number;
+    paretoOptimal: boolean;
+  };
+  dimensions: DimensionScores;
+  metrics: Record<string, number | null>;
+  replaySlices: ReplaySliceSummary[];
+  topFailureReasons: Array<{ reason: string; count: number }>;
+  caseSamples: CaseSample[];
+}
+
+export interface AdapterDataset {
+  schemaVersion: string;
+  id: string;
+  generatedAt: string;
+  meta: {
+    name: LocalizedText;
+    shortName: LocalizedText;
+    description: LocalizedText;
+    status: "live" | "preview" | "planned";
+    adapterVersions: string[];
+    packs: Array<{
+      packId: string;
+      version: string;
+      kind: string;
+      contentSha256: string;
+    }>;
+  };
+  columnGroups: ColumnGroupDef[];
+  customCharts: CustomChartDef[];
+  entries: ModelEntry[];
+}

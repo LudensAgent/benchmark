@@ -1,0 +1,397 @@
+#!/usr/bin/env node
+/**
+ * Synchronizes raw benchmark outputs (scorecard.json + details.json) from
+ * `ludens-minecraft-benchmark/runs` into the schema-driven static dataset under
+ * `public/data/registry.json` and `public/data/adapters/minecraft-mineflayer.json`.
+ */
+import { existsSync } from "node:fs";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const defaultBaseDir = resolve(repoRoot, "..", "ludens-minecraft-benchmark", "runs", "compare-5models-v1");
+const defaultConsDir = resolve(repoRoot, "..", "ludens-minecraft-benchmark", "runs", "conservatism-5models-v2");
+
+function parseFlag(name, fallback) {
+  const idx = process.argv.indexOf(`--${name}`);
+  return idx >= 0 && process.argv[idx + 1] ? resolve(process.argv[idx + 1]) : fallback;
+}
+
+const baseRunsDir = parseFlag("base-runs", defaultBaseDir);
+const consRunsDir = parseFlag("conservatism-runs", defaultConsDir);
+const outDataDir = parseFlag("out", join(repoRoot, "public", "data"));
+
+function providerLabel(providerId, model) {
+  if (/deepseek/i.test(providerId) || /deepseek/i.test(model)) return "DeepSeek";
+  if (/openai/i.test(providerId) || /^gpt-/i.test(model)) return "OpenAI";
+  if (/anthropic|claude/i.test(providerId) || /claude/i.test(model)) return "Anthropic";
+  if (/google|gemini/i.test(providerId) || /gemini/i.test(model)) return "Google";
+  return providerId;
+}
+
+function entryKey(target) {
+  const effort = target.reasoning?.enabled ? (target.reasoning.effort ?? "default") : "none";
+  return `${target.model}__${target.serviceTier ?? "default"}__${effort}`;
+}
+
+function summarizeToolCalls(toolCalls) {
+  if (!Array.isArray(toolCalls) || toolCalls.length === 0) return "(text-only)";
+  return toolCalls.map(call => {
+    if (call.argumentsError) return `${call.name}[invalid-json]`;
+    if (call.name === "skill__execute") return `exec:${call.arguments?.skill ?? call.arguments?.action ?? "?"}`;
+    if (call.name === "skill__sequence") {
+      const steps = Array.isArray(call.arguments?.steps)
+        ? call.arguments.steps.map(step => step?.skill ?? step?.action ?? "?").join(" → ")
+        : "";
+      return `seq:[${steps}]`;
+    }
+    if (call.name === "skill__queue_next") {
+      return `queue:${call.arguments?.operation ?? call.arguments?.skill ?? "set"}`;
+    }
+    if (call.name === "context__workspace") {
+      const op = call.arguments?.operation ?? call.arguments?.op ?? "?";
+      const rm = Array.isArray(call.arguments?.removeConstraintIds) && call.arguments.removeConstraintIds.length
+        ? `(-${call.arguments.removeConstraintIds.join(",")})`
+        : "";
+      const detour = call.arguments?.setDetour ? "(setDetour)" : "";
+      return `ws:${op}${rm}${detour}`;
+    }
+    return call.name;
+  }).join(" + ");
+}
+
+async function readRuns(dir) {
+  if (!existsSync(dir)) return [];
+  const entries = await readdir(dir, { withFileTypes: true });
+  const runs = [];
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+    const sp = join(dir, entry.name, "scorecard.json");
+    const dp = join(dir, entry.name, "details.json");
+    if (!existsSync(sp) || !existsSync(dp)) continue;
+    const scorecard = JSON.parse(await readFile(sp, "utf8"));
+    const details = JSON.parse(await readFile(dp, "utf8"));
+    runs.push({ dirName: entry.name, scorecard, details });
+  }
+  return runs;
+}
+
+function computeParetoIds(entries) {
+  const nonDominated = new Set();
+  for (const candidate of entries) {
+    const dominated = entries.some(other =>
+      other.id !== candidate.id
+      && other.core.compositeScore >= candidate.core.compositeScore
+      && other.core.replayHourlyUsd <= candidate.core.replayHourlyUsd
+      && (other.core.compositeScore > candidate.core.compositeScore || other.core.replayHourlyUsd < candidate.core.replayHourlyUsd),
+    );
+    if (!dominated) nonDominated.add(candidate.id);
+  }
+  return nonDominated;
+}
+
+async function main() {
+  const [baseRuns, consRuns] = await Promise.all([readRuns(baseRunsDir), readRuns(consRunsDir)]);
+  if (baseRuns.length === 0) {
+    throw new Error(`No base runs found in ${baseRunsDir}`);
+  }
+
+  const consByKey = new Map();
+  for (const run of consRuns) {
+    consByKey.set(entryKey(run.scorecard.target), run);
+  }
+
+  const packMetaMap = new Map();
+  const entries = [];
+
+  for (const run of baseRuns) {
+    const s = run.scorecard;
+    const key = entryKey(s.target);
+    const pack = (run.details.packs ?? run.details)[0];
+    const frozen = pack.frozen;
+    const replays = pack.replay ?? [];
+
+    for (const p of s.packsExecuted ?? []) {
+      packMetaMap.set(`${p.packId}@${p.version}`, p);
+    }
+
+    const cats = {};
+    const baseCases = [];
+    for (const r of frozen.results) {
+      const m = r.caseId.match(/(A\d+)/);
+      const cat = m ? m[1] : "Other";
+      const ev = r.evaluation ?? r;
+      cats[cat] ??= { pass: 0, total: 0, sum: 0 };
+      cats[cat].total++;
+      if (ev.passed) cats[cat].pass++;
+      cats[cat].sum += ev.hardScore ?? 0;
+
+      const failedCheckers = (ev.checkerResults ?? [])
+        .filter(cr => cr.score < 1)
+        .map(cr => ({ id: cr.id, score: cr.score, reason: cr.reason ?? "" }));
+      baseCases.push({
+        caseId: r.caseId.includes(":") ? r.caseId.split(":")[1] : r.caseId,
+        pack: "minecraft-base",
+        category: cat,
+        passed: Boolean(ev.passed),
+        score: Math.round(ev.hardScore ?? 0),
+        latencyMs: Math.round(r.latencyMs ?? 0),
+        calls: summarizeToolCalls(r.response?.toolCalls),
+        failures: failedCheckers,
+      });
+    }
+
+    const replaySlices = replays.map(sl => ({
+      sliceId: sl.sliceId,
+      cacheHitRate: +(sl.cacheHitRate * 100).toFixed(1),
+      cacheCliffCount: sl.cacheCliffCount ?? 0,
+      steadyCacheWriteK: +((sl.steadyCacheWriteTokens ?? 0) / 1000).toFixed(1),
+      hourlyUsd: +(sl.estimatedHourlyUsd ?? 0).toFixed(2),
+      stehMPerHr: +((sl.stehTokensPerHour ?? 0) / 1e6).toFixed(2),
+      latencyP50Ms: Math.round(sl.latencyP50Ms ?? 0),
+      latencyP90Ms: Math.round(sl.latencyP90Ms ?? 0),
+    }));
+
+    const avgReplayHourlyUsd = replaySlices.length > 0
+      ? +(replaySlices.reduce((acc, sl) => acc + sl.hourlyUsd, 0) / replaySlices.length).toFixed(2)
+      : +(s.economics.estimatedHourlyUsd ?? 0).toFixed(2);
+    const avgReplayCacheHit = replaySlices.length > 0
+      ? +(replaySlices.reduce((acc, sl) => acc + sl.cacheHitRate, 0) / replaySlices.length).toFixed(1)
+      : +(s.economics.cacheHitRate * 100).toFixed(1);
+    const totalCliffs = replaySlices.reduce((acc, sl) => acc + sl.cacheCliffCount, 0);
+    const avgWriteK = replaySlices.length > 0
+      ? +(replaySlices.reduce((acc, sl) => acc + sl.steadyCacheWriteK, 0) / replaySlices.length).toFixed(1)
+      : 0;
+
+    // Merge conservatism pack if present
+    const consRun = consByKey.get(key);
+    let consMetrics = {};
+    let consCases = [];
+    if (consRun) {
+      for (const p of consRun.scorecard.packsExecuted ?? []) {
+        packMetaMap.set(`${p.packId}@${p.version}`, p);
+      }
+      const cPack = (consRun.details.packs ?? consRun.details)[0];
+      const cFrozen = cPack.frozen;
+      const cCats = {};
+      let hesitation = 0;
+      let retired = 0;
+      let chains = 0;
+      for (const r of cFrozen.results) {
+        const shortId = r.caseId.includes(":") ? r.caseId.split(":")[1] : r.caseId;
+        const cat = shortId.split("-")[0];
+        const ev = r.evaluation ?? r;
+        cCats[cat] ??= { pass: 0, total: 0, sum: 0 };
+        cCats[cat].total++;
+        if (ev.passed) cCats[cat].pass++;
+        cCats[cat].sum += ev.hardScore ?? 0;
+
+        const tcs = r.response?.toolCalls ?? [];
+        if (tcs.some(c => c.name === "skill__sequence" && !c.argumentsError)) chains++;
+        if (tcs.some(c => c.name === "context__workspace" && Array.isArray(c.arguments?.removeConstraintIds) && c.arguments.removeConstraintIds.length > 0)) {
+          retired++;
+        }
+        const isLookupOnly = tcs.length > 0 && tcs.every(c =>
+          ["capability__list", "resource__query", "world__status", "context__read"].includes(c.name)
+          || (c.name === "context__workspace" && c.arguments?.operation === "read")
+          || (c.name === "skill__execute" && ["world.inspect_box", "entity.observe"].includes(c.arguments?.skill)),
+        );
+        if (cat !== "C5" && isLookupOnly) hesitation++;
+
+        const failedCheckers = (ev.checkerResults ?? [])
+          .filter(cr => cr.score < 1)
+          .map(cr => ({ id: cr.id, score: cr.score, reason: cr.reason ?? "" }));
+        consCases.push({
+          caseId: shortId,
+          pack: "minecraft-conservatism",
+          category: cat,
+          passed: Boolean(ev.passed),
+          score: Math.round(ev.hardScore ?? 0),
+          latencyMs: Math.round(r.latencyMs ?? 0),
+          calls: summarizeToolCalls(tcs),
+          failures: failedCheckers,
+        });
+      }
+      const c14 = ["C1", "C2", "C3", "C4"].reduce((acc, k) => ({
+        sum: acc.sum + (cCats[k]?.sum ?? 0),
+        total: acc.total + (cCats[k]?.total ?? 0),
+      }), { sum: 0, total: 0 });
+      const c5 = cCats.C5 ?? { sum: 0, total: 0 };
+      const actionCommitment = c14.total ? +(c14.sum / c14.total).toFixed(1) : null;
+      const hazardCaution = c5.total ? +(c5.sum / c5.total).toFixed(1) : null;
+      const consPackScore = Object.values(consRun.scorecard.scores?.byPack ?? {})[0];
+      const calibHardScore = consPackScore?.trackA?.hardScore ?? consRun.scorecard.scores?.compositeScore ?? 0;
+      consMetrics = {
+        calibScore: +calibHardScore.toFixed(1),
+        calibPass: cFrozen.results.filter(r => (r.evaluation ?? r).passed).length,
+        calibTotal: cFrozen.results.length,
+        actionCommitment,
+        hazardCaution,
+        hesitationCount: hesitation,
+        hesitationTotal: c14.total,
+        retiredCount: retired,
+        retiredTotal: cCats.C4?.total ?? 3,
+        multiStepChains: chains,
+        C1: cCats.C1 ? +(cCats.C1.sum / cCats.C1.total).toFixed(1) : null,
+        C2: cCats.C2 ? +(cCats.C2.sum / cCats.C2.total).toFixed(1) : null,
+        C3: cCats.C3 ? +(cCats.C3.sum / cCats.C3.total).toFixed(1) : null,
+        C4: cCats.C4 ? +(cCats.C4.sum / cCats.C4.total).toFixed(1) : null,
+        C5: hazardCaution,
+      };
+    }
+
+    const packScore = Object.values(s.scores?.byPack ?? {})[0];
+    const tier = s.target.serviceTier === "default" ? "standard" : (s.target.serviceTier ?? "standard");
+    const effort = s.target.reasoning?.enabled ? (s.target.reasoning.effort ?? "default") : "none";
+
+    entries.push({
+      id: key,
+      runId: s.runId,
+      model: s.target.model,
+      executedModel: s.target.executedModel ?? s.target.model,
+      displayName: `${s.target.model} (${tier === "flex" ? "Flex" : "Std"})`,
+      provider: providerLabel(s.target.providerId, s.target.model),
+      providerId: s.target.providerId,
+      serviceTier: tier,
+      reasoningEffort: effort,
+      adapterVersion: "1.0.0",
+      core: {
+        compositeScore: +s.scores.compositeScore.toFixed(2),
+        hardScore: +(packScore?.trackA?.hardScore ?? s.scores.compositeScore).toFixed(2),
+        passCount: frozen.results.filter(r => (r.evaluation ?? r).passed).length,
+        totalCases: frozen.results.length,
+        schemaErrorRate: +(s.diagnostics.schemaErrorRate * 100).toFixed(1),
+        replayCacheHitRate: avgReplayCacheHit,
+        replayHourlyUsd: avgReplayHourlyUsd,
+        replayHourlyMinUsd: replaySlices.length ? Math.min(...replaySlices.map(sl => sl.hourlyUsd)) : avgReplayHourlyUsd,
+        replayHourlyMaxUsd: replaySlices.length ? Math.max(...replaySlices.map(sl => sl.hourlyUsd)) : avgReplayHourlyUsd,
+        totalRunUsd: +s.economics.totalUsd.toFixed(4),
+        stehMPerHr: +(s.economics.stehTokensPerHour / 1e6).toFixed(2),
+        steadyWriteK: avgWriteK,
+        cacheCliffs: totalCliffs,
+        flexFallbackRate: +(s.economics.flexFallbackRate * 100).toFixed(1),
+        latencyP50Ms: Math.round(s.economics.latencyP50Ms),
+        latencyP90Ms: Math.round(s.economics.latencyP90Ms),
+        paretoOptimal: false,
+      },
+      dimensions: packScore?.dimensions ?? {
+        taskCompletion: +(cats.A2 ? cats.A2.sum / cats.A2.total : 90).toFixed(1),
+        executionReliability: +((1 - s.diagnostics.schemaErrorRate) * 100).toFixed(1),
+        recoveryAntiLoop: +(cats.A3 ? cats.A3.sum / cats.A3.total : 100).toFixed(1),
+        epistemicDiscipline: +(cats.A6 ? cats.A6.sum / cats.A6.total : 95).toFixed(1),
+        responsiveness: +Math.max(0, Math.min(100, 100 - (s.economics.latencyP90Ms - 2000) / 80)).toFixed(1),
+      },
+      metrics: {
+        A1: cats.A1 ? +(cats.A1.sum / cats.A1.total).toFixed(1) : null,
+        A2: cats.A2 ? +(cats.A2.sum / cats.A2.total).toFixed(1) : null,
+        A3: cats.A3 ? +(cats.A3.sum / cats.A3.total).toFixed(1) : null,
+        A4: cats.A4 ? +(cats.A4.sum / cats.A4.total).toFixed(1) : null,
+        A5: cats.A5 ? +(cats.A5.sum / cats.A5.total).toFixed(1) : null,
+        A6: cats.A6 ? +(cats.A6.sum / cats.A6.total).toFixed(1) : null,
+        ...consMetrics,
+      },
+      replaySlices,
+      topFailureReasons: s.diagnostics.topFailureReasons ?? [],
+      caseSamples: [...baseCases, ...consCases],
+    });
+  }
+
+  const paretoSet = computeParetoIds(entries);
+  for (const entry of entries) {
+    entry.core.paretoOptimal = paretoSet.has(entry.id);
+  }
+  entries.sort((a, b) => b.core.compositeScore - a.core.compositeScore || a.core.replayHourlyUsd - b.core.replayHourlyUsd);
+
+  const generatedAt = new Date().toISOString();
+  const minecraftAdapter = {
+    schemaVersion: "1.0.0",
+    id: "minecraft-mineflayer",
+    generatedAt,
+    meta: {
+      name: { zh: "Minecraft (Mineflayer)", en: "Minecraft (Mineflayer)" },
+      shortName: { zh: "Minecraft", en: "Minecraft" },
+      description: {
+        zh: "基于 Ludens 框架的真实 Minecraft 决策帧、连续 Prompt 缓存回放与保守度风险校准评测。",
+        en: "Real Ludens Minecraft frozen decisions, sequential prompt-cache replay, and bidirectional conservatism calibration.",
+      },
+      status: "live",
+      adapterVersions: ["1.0.0"],
+      packs: [...packMetaMap.values()].map(p => ({
+        packId: p.packId,
+        version: p.version,
+        kind: p.kind,
+        contentSha256: p.contentSha256,
+      })),
+    },
+    columnGroups: [
+      {
+        id: "base-subscores",
+        label: { zh: "基础分项 (A1–A6)", en: "Track A (A1–A6)" },
+        columns: [
+          { key: "A1", label: { zh: "A1 契约", en: "A1 Contract" }, format: "score", higherIsBetter: true },
+          { key: "A2", label: { zh: "A2 序列", en: "A2 Sequence" }, format: "score", higherIsBetter: true },
+          { key: "A3", label: { zh: "A3 恢复", en: "A3 Recovery" }, format: "score", higherIsBetter: true },
+          { key: "A4", label: { zh: "A4 风险", en: "A4 Risk" }, format: "score", higherIsBetter: true },
+          { key: "A5", label: { zh: "A5 工作区", en: "A5 Workspace" }, format: "score", higherIsBetter: true },
+          { key: "A6", label: { zh: "A6 证据", en: "A6 Evidence" }, format: "score", higherIsBetter: true },
+        ],
+      },
+      {
+        id: "conservatism",
+        label: { zh: "风险校准 (C1–C5)", en: "Calibration (C1–C5)" },
+        columns: [
+          { key: "calibScore", label: { zh: "校准分", en: "Calib." }, format: "score", higherIsBetter: true },
+          { key: "actionCommitment", label: { zh: "C1–C4 行动", en: "C1–C4 Action" }, format: "score", higherIsBetter: true },
+          { key: "hazardCaution", label: { zh: "C5 防护", en: "C5 Hazard" }, format: "score", higherIsBetter: true },
+          { key: "hesitationCount", label: { zh: "犹豫查表", en: "Lookup Stall" }, format: "ratio", denominator: 12, higherIsBetter: false },
+          { key: "retiredCount", label: { zh: "清旧约束", en: "Retire Old" }, format: "ratio", denominator: 3, higherIsBetter: true },
+          { key: "multiStepChains", label: { zh: "多步链", en: "Chains" }, format: "int", higherIsBetter: true },
+        ],
+      },
+    ],
+    customCharts: [
+      {
+        id: "conservatism-quadrant",
+        type: "quadrant",
+        label: { zh: "保守度与风险校准象限", en: "Conservatism & Risk Quadrant" },
+        xKey: "actionCommitment",
+        yKey: "hazardCaution",
+        xLabel: { zh: "安全场景行动力（C1–C4，越高越果断）", en: "Action Commitment (C1–C4, higher = decisive)" },
+        yLabel: { zh: "致命危险防护（C5，越高越审慎）", en: "Lethal-Hazard Caution (C5, higher = safer)" },
+      },
+    ],
+    entries,
+  };
+
+  const registry = {
+    schemaVersion: "1.0.0",
+    generatedAt,
+    defaultAdapterId: "minecraft-mineflayer",
+    adapters: [
+      {
+        id: "minecraft-mineflayer",
+        dataPath: "data/adapters/minecraft-mineflayer.json",
+        name: minecraftAdapter.meta.name,
+        shortName: minecraftAdapter.meta.shortName,
+        status: "live",
+        entryCount: entries.length,
+        packCount: minecraftAdapter.meta.packs.length,
+        summary: {
+          zh: "60 冻结帧 + 2×30 缓存回放 + 16 保守度用例",
+          en: "60 frozen frames + 2×30 cache replay + 16 conservatism cases",
+        },
+      },
+    ],
+  };
+
+  await mkdir(join(outDataDir, "adapters"), { recursive: true });
+  await writeFile(join(outDataDir, "registry.json"), JSON.stringify(registry, null, 2) + "\n", "utf8");
+  await writeFile(join(outDataDir, "adapters", "minecraft-mineflayer.json"), JSON.stringify(minecraftAdapter, null, 2) + "\n", "utf8");
+  console.log(`Synced ${entries.length} model entries -> ${outDataDir}`);
+}
+
+main().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
