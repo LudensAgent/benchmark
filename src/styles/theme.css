@@ -132,6 +132,69 @@ button, input, select { font: inherit; color: inherit; }
   background: var(--nav);
   border-bottom: 1px solid var(--line);
 }
+.hero-band {
+  background: var(--canvas);
+}
+.hero-band .container {
+  padding: 24px 28px 10px;
+}
+.hero-band .hero-compact {
+  padding-bottom: 0;
+  border-bottom: none;
+  margin-bottom: 0;
+}
+.vendor-spotlight-bar {
+  position: sticky;
+  top: 55px;
+  z-index: 32;
+  background: color-mix(in srgb, var(--canvas) 74%, transparent);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  border-bottom: 1px solid var(--line);
+}
+.vendor-spotlight-inner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 28px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.vendor-spotlight-inner::-webkit-scrollbar { display: none; }
+.vendor-spotlight-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  margin-right: 2px;
+}
+.vendor-spotlight-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--panel) 84%, transparent);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: opacity 140ms ease, border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+.vendor-spotlight-chip:hover {
+  border-color: var(--line-strong);
+  background: var(--fill);
+}
+.vendor-spotlight-chip.active {
+  background: var(--fill);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+.vendor-spotlight-chip.dimmed {
+  opacity: 0.48;
+}
 .topnav-inner {
   max-width: 1380px;
   margin: 0 auto;
@@ -355,7 +418,10 @@ button, input, select { font: inherit; color: inherit; }
   width: 100%;
   border-bottom: 1px solid var(--line);
   background: var(--canvas);
-  scroll-margin-top: 64px;
+  scroll-margin-top: 108px;
+}
+#leaderboard > .container {
+  padding-top: 16px;
 }
 .page-band.alt, .page-band.band-alt { background: var(--canvas); }
 .page-band:last-of-type { border-bottom: none; }

@@ -2,6 +2,19 @@ import type { MetricColumnDef, ModelEntry } from "../types";
 
 const FALLBACK_PALETTE = ["var(--accent)", "var(--emerald)", "var(--lavender)", "var(--coral)", "var(--gold)", "var(--sky)"];
 
+export function providerAccentColor(provider: string): string {
+  if (/deepseek/i.test(provider)) return "#4D6BFE";
+  if (/anthropic/i.test(provider)) return "#D97757";
+  if (/google|gemini/i.test(provider)) return "#2563EB";
+  if (/zhipu|glm/i.test(provider)) return "#06B6D4";
+  if (/qwen|alibaba/i.test(provider)) return "#8B5CF6";
+  if (/moonshot|kimi/i.test(provider)) return "#10B981";
+  if (/minimax/i.test(provider)) return "#EC4899";
+  if (/xiaomi|mimo/i.test(provider)) return "#F97316";
+  if (/bytedance|seed/i.test(provider)) return "#14B8A6";
+  return "var(--accent)";
+}
+
 export function modelColor(entry: Pick<ModelEntry, "model" | "serviceTier" | "provider">): string {
   if (/astra/i.test(entry.model)) return "var(--accent)";
   if (/terra/i.test(entry.model) && entry.serviceTier === "flex") return "var(--emerald)";
@@ -20,6 +33,13 @@ export function modelColor(entry: Pick<ModelEntry, "model" | "serviceTier" | "pr
   if (/gemini-4-argon/i.test(entry.model)) return "#0EA5E9";
   if (/gemini-4-neon/i.test(entry.model)) return "#7C3AED";
   if (/gemini-4-hydrogen/i.test(entry.model)) return "#059669";
+  if (/glm-5\.3-flash/i.test(entry.model)) return "#06B6D4";
+  if (/glm-/i.test(entry.model) || /zhipu/i.test(entry.provider)) return "#3B82F6";
+  if (/qwen/i.test(entry.model) || /qwen/i.test(entry.provider)) return "#8B5CF6";
+  if (/kimi/i.test(entry.model) || /moonshot/i.test(entry.provider)) return "#10B981";
+  if (/minimax/i.test(entry.model) || /minimax/i.test(entry.provider)) return "#EC4899";
+  if (/mimo/i.test(entry.model) || /xiaomi/i.test(entry.provider)) return "#F97316";
+  if (/seed-/i.test(entry.model) || /bytedance/i.test(entry.provider)) return "#14B8A6";
   let hash = 0;
   const key = `${entry.provider}:${entry.model}:${entry.serviceTier}`;
   for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) >>> 0;

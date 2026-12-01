@@ -256,6 +256,7 @@ export interface AdapterDataset {
   };
   columnGroups: ColumnGroupDef[];
   customCharts: CustomChartDef[];
+  caseContexts?: Record<string, { zh: string; en: string }>;
   entries: ModelEntry[];
 }
 

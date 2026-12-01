@@ -33,6 +33,8 @@ const TOOL_LABELS: Record<string, ToolCopy> = {
   "combat.defend": { zh: "举盾/防御减伤", en: "raise defense" },
   "combat.retreat": { zh: "紧急撤离避险", en: "retreat to safety" },
   "entity.engage": { zh: "迎战附近生物", en: "engage mob" },
+  "entity.attack": { zh: "攻击目标生物", en: "attack entity" },
+  "entity.combat": { zh: "与目标生物交战", en: "engage entity in combat" },
   "entity.hit": { zh: "攻击生物", en: "hit entity" },
   "entity.observe": { zh: "观察周围生物动向", en: "observe nearby mobs" },
   "block.mine": {
@@ -64,6 +66,8 @@ const TOOL_LABELS: Record<string, ToolCopy> = {
     repeatZh: n => `连续合成 ${n} 项物品`,
     repeatEn: n => `craft ${n} items`,
   },
+  "furnace.smelt": { zh: "熔炉烧炼物品", en: "smelt in furnace" },
+  "furnace.operate": { zh: "操作熔炉", en: "operate furnace" },
   "item.equip": {
     zh: "装备武器或防具",
     en: "equip weapon/armor",
@@ -77,7 +81,33 @@ const TOOL_LABELS: Record<string, ToolCopy> = {
     repeatEn: n => `eat ${n}x to heal`,
   },
   "item.consume": { zh: "使用消耗品", en: "consume item" },
+  "item.hold": { zh: "手持指定物品", en: "hold item" },
+  "item.pickup": { zh: "拾取附近物品", en: "pick up item" },
+  "item.use": { zh: "使用手持物品", en: "use item" },
+  "item.gather_drops": { zh: "拾取地面掉落物", en: "gather dropped items" },
+  "inventory.equip": { zh: "装备背包物品", en: "equip inventory item" },
+  "inventory.hold": { zh: "手持背包物品", en: "hold inventory item" },
+  "inventory.eat": { zh: "从背包进食回血", en: "eat from inventory" },
+  "inventory.find_item": { zh: "查找背包物品", en: "find inventory item" },
+  "[object Object]": { zh: "格式错误的技能名", en: "malformed skill name" },
+  "block.interact_door": { zh: "开关门交互", en: "interact with door" },
+  "move.edit_door": { zh: "开关门通行", en: "toggle door" },
+  "use_door": { zh: "开关门通行", en: "use door" },
+  "survival.recover": { zh: "执行生存恢复", en: "recover survival state" },
+  "combat.kill_mob": { zh: "击杀敌对生物", en: "kill hostile mob" },
+  "combat.attack_mob": { zh: "攻击敌对生物", en: "attack hostile mob" },
+  "player.consume": { zh: "进食消耗品", en: "consume item" },
+  "player.collect_inventory": { zh: "收集周边掉落物", en: "collect dropped items" },
+  "camera.look_at": { zh: "调整视角朝向", en: "look at target" },
+  "world__inspect_box": { zh: "扫描周边方块与环境", en: "scan nearby blocks" },
+  "entity__observe": { zh: "观察周围生物动向", en: "observe nearby mobs" },
+  "reflex__list": { zh: "查询应急反射规则列表", en: "list reflex rules" },
+  "system_tools__discover": { zh: "发现可用系统工具", en: "discover system tools" },
+  "system_tools__read": { zh: "读取系统工具说明", en: "read system tool docs" },
+  "reasoning__request_mode": { zh: "切换思考推理模式", en: "request reasoning mode" },
+  "skill__author": { zh: "编写新技能", en: "author skill" },
   "world.inspect_box": { zh: "扫描周边方块与环境", en: "scan nearby blocks" },
+  "world.look": { zh: "环顾观察周围环境", en: "look around world" },
   "world__status": { zh: "查看世界状态", en: "check world status" },
   "spatial.query": { zh: "查询空间位置信息", en: "query spatial map" },
   "player.status": { zh: "查看自身血量与状态", en: "check player status" },
@@ -88,6 +118,8 @@ const TOOL_LABELS: Record<string, ToolCopy> = {
   "resource__query": { zh: "查询背包与环境资源", en: "query resources" },
   "resource__read": { zh: "读取资源详情", en: "read resource details" },
   "context__read": { zh: "读取上下文记录", en: "read context state" },
+  "context__workspace": { zh: "更新工作区状态", en: "update workspace state" },
+  "context.workspace": { zh: "更新工作区状态", en: "update workspace state" },
   "context__agenda": { zh: "查看/调整任务议程", en: "update agenda" },
   "memory__record": { zh: "写入经验记忆", en: "record memory" },
   "learning__opportunities": { zh: "识别可复用的技能机会", en: "review learning opportunities" },
@@ -95,13 +127,16 @@ const TOOL_LABELS: Record<string, ToolCopy> = {
   "skill__status": { zh: "检查当前技能执行进度", en: "check skill status" },
   "skill__result": { zh: "读取技能执行结果", en: "read skill result" },
   "skill__execute": { zh: "执行技能", en: "execute skill" },
+  "skill__sequence": { zh: "执行技能序列", en: "execute skill sequence" },
   "skill__manage": { zh: "管理技能配置", en: "manage skills" },
   "reflex__set": { zh: "配置自动应急反射规则", en: "configure reflex rule" },
   "blueprint__plan": { zh: "规划建造蓝图", en: "plan blueprint" },
   "blueprint__design": { zh: "设计建造方案", en: "design blueprint" },
   "cognitive__analyze": { zh: "进行局面分析", en: "analyze situation" },
   "author__finish": { zh: "结束当前技能编写", en: "finish authoring" },
+  "session__schedule_wakeup": { zh: "预约定时唤醒检查", en: "schedule wakeup check" },
   "system_tools__load": { zh: "加载系统工具", en: "load system tool" },
+  "?": { zh: "无效或缺失技能名", en: "invalid or missing skill" },
 };
 
 function formatParamPairs(paramStr: string, lang: Lang): string | null {
@@ -237,6 +272,11 @@ function describeSingleToken(rawToken: string, inheritedKind: ParsedActionStep["
     body = body.slice(6);
   }
 
+  const invalidJson = body.endsWith("[invalid-json]");
+  if (invalidJson) body = body.slice(0, -"[invalid-json]".length);
+  const contractErr = body.endsWith("[contract-err]");
+  if (contractErr) body = body.slice(0, -"[contract-err]".length);
+
   const parenMatch = body.match(/^([^(]+)\(([^)]*)\)$/);
   const tool = (parenMatch?.[1] ?? body).trim();
   const paramsText = parenMatch?.[2] ? formatParamPairs(parenMatch[2], lang) : null;
@@ -247,6 +287,12 @@ function describeSingleToken(rawToken: string, inheritedKind: ParsedActionStep["
     label = lang === "zh" ? copy.zh : copy.en;
   } else {
     label = lang === "zh" ? `调用 ${tool}` : `call ${tool}`;
+  }
+
+  if (invalidJson) {
+    label = lang === "zh" ? `${label}（参数 JSON 格式错误）` : `${label} (malformed JSON)`;
+  } else if (contractErr) {
+    label = lang === "zh" ? `${label}（契约校验失败）` : `${label} (contract error)`;
   }
 
   if (kind === "queue") {

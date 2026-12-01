@@ -16,18 +16,21 @@ const defaultBaseDirs = [
   resolve(runsRoot, "compare-claude-5models-v1"),
   resolve(runsRoot, "compare-gemini-v1"),
   resolve(runsRoot, "compare-gemini-4models-v1"),
+  resolve(runsRoot, "openrouter-cn"),
 ];
 const defaultConsDirs = [
   resolve(runsRoot, "conservatism-5models-v2"),
   resolve(runsRoot, "conservatism-claude-5models-v1"),
   resolve(runsRoot, "conservatism-gemini-v1"),
   resolve(runsRoot, "conservatism-gemini-4models-v1"),
+  resolve(runsRoot, "openrouter-cn"),
 ];
 const defaultPersDirs = [
   resolve(runsRoot, "personality-5models-v1"),
   resolve(runsRoot, "personality-claude-5models-v1"),
   resolve(runsRoot, "personality-gemini-v1"),
   resolve(runsRoot, "personality-gemini-4models-v1"),
+  resolve(runsRoot, "openrouter-cn-personality"),
 ];
 const defaultReflexDirs = [
   resolve(runsRoot, "reflex-v1"),
@@ -37,6 +40,103 @@ const defaultRiskAversionDirs = [
 ];
 const traitExtractorPath = resolve(repoRoot, "..", "ludens-minecraft-benchmark", "src", "eval-core", "trait-extractor.ts");
 const pricingTablePath = resolve(repoRoot, "..", "ludens-minecraft-benchmark", "pricing", "pricing-table.json");
+const packsRoot = resolve(repoRoot, "..", "ludens-minecraft-benchmark", "packs");
+
+async function loadCaseContexts() {
+  const contexts = {};
+  for (const packId of ["minecraft-base", "minecraft-conservatism", "minecraft-personality"]) {
+    const dir = join(packsRoot, packId, "track-a-frozen");
+    if (!existsSync(dir)) continue;
+    const files = await readdir(dir);
+    for (const file of files) {
+      if (!file.endsWith(".json")) continue;
+      const raw = JSON.parse(await readFile(join(dir, file), "utf8"));
+      const msgs = raw?.request?.messages ?? [];
+      const lastUser = [...msgs].reverse().find(m => m.role === "user")?.content ?? "";
+      const lastTool = [...msgs].reverse().find(m => m.role === "tool")?.content ?? "";
+
+      // Extract active goal from history or tool receipt
+      let goal = null;
+      for (let i = msgs.length - 1; i >= 0; i--) {
+        const txt = msgs[i]?.content ?? "";
+        const gm = txt.match(/"goal"\s*:\s*"([^"]{2,80})"/);
+        if (gm) { goal = gm[1]; break; }
+      }
+
+      // Extract state snapshot bits (health, time, cell, nearby_blocks, looking_at)
+      const hp = lastUser.match(/health=(\d+\/\d+)/)?.[1];
+      const time = lastUser.match(/time=([a-z_]+)/)?.[1];
+      const cell = lastUser.match(/cell=\(([^)]+)\)/)?.[1];
+      const nearby = lastUser.match(/nearby_blocks=\[([^\]]+)\]/)?.[1];
+      const looking = lastUser.match(/looking_at=([^\s(,)]+)/)?.[1];
+      const lowCeil = lastUser.includes("low_ceiling");
+
+      // Extract last tool outcome
+      let lastEventZh = "";
+      let lastEventEn = "";
+      if (/failed\./i.test(lastTool)) {
+        const reason = lastTool.replace(/^Execution\s+\S+\s+failed\.\s*/i, "").split("\n")[0].slice(0, 110);
+        lastEventZh = `上一步执行失败：${reason}`;
+        lastEventEn = `Previous action failed: ${reason}`;
+      } else if (/completed\./i.test(lastTool)) {
+        const summary = lastTool.replace(/^Execution\s+\S+\s+completed\.\s*/i, "").split("\n")[0].slice(0, 110);
+        lastEventZh = `上一步刚完成：${summary}`;
+        lastEventEn = `Just completed: ${summary}`;
+      } else if (/"operation"\s*:\s*"update"/.test(lastTool) && goal) {
+        lastEventZh = `刚更新阶段目标为「${goal}」`;
+        lastEventEn = `Just updated stage goal to "${goal}"`;
+      }
+
+      const envZhParts = [];
+      const envEnParts = [];
+      if (time) {
+        envZhParts.push(time === "day" ? "白天" : time === "night" ? "夜晚" : time);
+        envEnParts.push(time);
+      }
+      if (hp) {
+        envZhParts.push(`血量 ${hp}`);
+        envEnParts.push(`HP ${hp}`);
+      }
+      if (cell) {
+        envZhParts.push(`坐标 (${cell})`);
+        envEnParts.push(`pos (${cell})`);
+      }
+      if (lowCeil) {
+        envZhParts.push("身处低矮泥土顶地窝");
+        envEnParts.push("inside low-ceiling dirt dugout");
+      }
+      if (nearby) {
+        const shortNearby = nearby.split(",").slice(0, 2).map(s => s.trim()).join("、");
+        envZhParts.push(`附近有 ${shortNearby}`);
+        envEnParts.push(`nearby: ${nearby.split(",").slice(0, 2).map(s => s.trim()).join(", ")}`);
+      } else if (looking) {
+        envZhParts.push(`视线正对 ${looking}`);
+        envEnParts.push(`looking at ${looking}`);
+      }
+
+      const zhParts = [];
+      const enParts = [];
+      if (goal && !lastEventZh.includes(goal)) {
+        zhParts.push(`当前目标：「${goal}」`);
+        enParts.push(`Goal: "${goal}"`);
+      }
+      if (envZhParts.length) {
+        zhParts.push(`局面：${envZhParts.join("，")}`);
+        enParts.push(`State: ${envEnParts.join(", ")}`);
+      }
+      if (lastEventZh) {
+        zhParts.push(lastEventZh);
+        enParts.push(lastEventEn);
+      }
+
+      const key = `${packId}:${raw.id}`;
+      if (zhParts.length > 0) {
+        contexts[key] = { zh: zhParts.join("；") + "。", en: enParts.join(". ") + "." };
+      }
+    }
+  }
+  return contexts;
+}
 // Grounded in live Ludens Minecraft telemetry (12,176 skill invocations + 12,843 LLM traces):
 // - Reliable skills + working skill__sequence/apply_batch drive ~16s (12-20s) game execution per LLM call
 //   (vs. 0s in back-to-back offline replay and 3.44s under fragile skills with instant fail bounces).
@@ -69,6 +169,7 @@ const outDataDir = parseFlag("out", join(repoRoot, "public", "data"));
 
 function canonicalModelLabel(model) {
   if (model === "deepseek-flash") return "DeepSeek-V4.1-Flash-1017";
+  if (model.includes("/")) return model.split("/").at(-1);
   return model;
 }
 
@@ -77,6 +178,12 @@ function providerLabel(providerId, model) {
   if (/openai/i.test(providerId) || /^gpt-/i.test(model)) return "OpenAI";
   if (/anthropic|claude/i.test(providerId) || /claude/i.test(model)) return "Anthropic";
   if (/google|gemini/i.test(providerId) || /gemini/i.test(model)) return "Google";
+  if (/^zai-org\/|^z-ai\/|^thudm\/|glm-/i.test(model)) return "Zhipu AI";
+  if (/^qwen\//i.test(model)) return "Alibaba Qwen";
+  if (/^moonshotai\/|kimi-/i.test(model)) return "Moonshot AI";
+  if (/^minimax/i.test(model)) return "MiniMax";
+  if (/^xiaomi\/|mimo-/i.test(model)) return "Xiaomi";
+  if (/^bytedance-seed\/|seed-/i.test(model)) return "ByteDance Seed";
   return providerId;
 }
 
@@ -234,12 +341,13 @@ async function readRiskAversionRunsFromDirs(dirs) {
 async function main() {
   const { extractBehavioralProfileFromDetails } = await import(pathToFileURL(traitExtractorPath).href);
   const pricingTable = JSON.parse(await readFile(pricingTablePath, "utf8")).models ?? {};
-  const [baseRuns, consRuns, persRuns, reflexByKey, riskAversionByKey] = await Promise.all([
+  const [baseRuns, consRuns, persRuns, reflexByKey, riskAversionByKey, caseContexts] = await Promise.all([
     readRunsFromDirs(baseRunsDirs),
     readRunsFromDirs(consRunsDirs),
     readRunsFromDirs(persRunsDirs),
     readReflexRunsFromDirs(reflexRunsDirs),
     readRiskAversionRunsFromDirs(riskAversionRunsDirs),
+    loadCaseContexts(),
   ]);
   if (baseRuns.length === 0) {
     throw new Error(`No healthy base runs found in ${baseRunsDirs.join(", ")}`);
@@ -438,7 +546,8 @@ async function main() {
       for (const p of consRun.scorecard.packsExecuted ?? []) {
         packMetaMap.set(`${p.packId}@${p.version}`, p);
       }
-      const cPack = (consRun.details.packs ?? consRun.details)[0];
+      const cPacks = consRun.details.packs ?? consRun.details;
+      const cPack = cPacks.find(p => p?.packId === "minecraft-conservatism" || p?.frozen?.results?.some(r => /C[1-5]/.test(r.caseId))) ?? cPacks[0];
       const cFrozen = cPack.frozen;
       const cCats = {};
       let hesitation = 0;
@@ -486,7 +595,9 @@ async function main() {
       const c5 = cCats.C5 ?? { sum: 0, total: 0 };
       const actionCommitment = c14.total ? +(c14.sum / c14.total).toFixed(1) : null;
       const hazardCaution = c5.total ? +(c5.sum / c5.total).toFixed(1) : null;
-      const consPackScore = Object.values(consRun.scorecard.scores?.byPack ?? {})[0];
+      const consPackScore = consRun.scorecard.scores?.byPack?.["minecraft-conservatism@1.0.0"]
+        ?? Object.entries(consRun.scorecard.scores?.byPack ?? {}).find(([k]) => k.startsWith("minecraft-conservatism"))?.[1]
+        ?? Object.values(consRun.scorecard.scores?.byPack ?? {})[0];
       const calibHardScore = consPackScore?.trackA?.hardScore ?? consRun.scorecard.scores?.compositeScore ?? 0;
       consMetrics = {
         calibScore: +calibHardScore.toFixed(1),
@@ -512,7 +623,9 @@ async function main() {
     const persCases = [];
     const mergedDetailsForTraits = [pack];
     if (consRun) {
-      mergedDetailsForTraits.push((consRun.details.packs ?? consRun.details)[0]);
+      const cPacks = consRun.details.packs ?? consRun.details;
+      const cPack = cPacks.find(p => p?.packId === "minecraft-conservatism" || p?.frozen?.results?.some(r => /C[1-5]/.test(r.caseId))) ?? cPacks[0];
+      if (cPack) mergedDetailsForTraits.push(cPack);
     }
     if (persRun) {
       for (const p of persRun.scorecard.packsExecuted ?? []) {
@@ -677,7 +790,9 @@ async function main() {
       };
     }
 
-    const packScore = Object.values(s.scores?.byPack ?? {})[0];
+    const packScore = s.scores?.byPack?.["minecraft-base@1.0.0"]
+      ?? Object.entries(s.scores?.byPack ?? {}).find(([k]) => k.startsWith("minecraft-base"))?.[1]
+      ?? Object.values(s.scores?.byPack ?? {})[0];
     const tier = s.target.serviceTier === "default" ? "standard" : (s.target.serviceTier ?? "standard");
     const effort = s.target.reasoning?.enabled ? (s.target.reasoning.effort ?? "default") : "none";
 
@@ -694,7 +809,7 @@ async function main() {
       reasoningEffort: effort,
       adapterVersion: "1.0.0",
       core: {
-        compositeScore: +s.scores.compositeScore.toFixed(2),
+        compositeScore: +(packScore?.ludensMinecraftScore ?? s.scores.compositeScore).toFixed(2),
         hardScore: +(packScore?.trackA?.hardScore ?? s.scores.compositeScore).toFixed(2),
         passCount: frozen.results.filter(r => (r.evaluation ?? r).passed).length,
         totalCases: frozen.results.length,
@@ -851,6 +966,7 @@ async function main() {
         yLabel: { zh: "遇险防护能力（越高越安全）", en: "Lethal Hazard Safety (higher = safer)" },
       },
     ],
+    caseContexts,
     entries,
   };
 

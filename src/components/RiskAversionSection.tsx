@@ -73,6 +73,7 @@ function sortMetricValue(ra: RiskAversionSummaryData, key: SortKey): number {
 }
 
 export function RiskAversionSection({ entries, lang, onSelectModel }: RiskAversionSectionProps) {
+  const [barScope, setBarScope] = useState<"top12" | "all">("top12");
   const [hovered, setHovered] = useState<{ entry: ModelEntry & { riskAversion: RiskAversionSummaryData }; xPct: number; yPx: number } | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>("index");
@@ -107,14 +108,15 @@ export function RiskAversionSection({ entries, lang, onSelectModel }: RiskAversi
 
   const sortArrow = (key: SortKey) => (sortKey === key ? (sortAsc ? " ↑" : " ↓") : "");
 
+  const visibleChartEntries = barScope === "top12" && chartEntries.length > 14 ? chartEntries.slice(0, 12) : chartEntries;
   const CW = 1060;
   const CH = 368;
   const pad = { l: 54, r: 22, t: 32, b: 108 };
   const plotW = CW - pad.l - pad.r;
   const plotH = CH - pad.t - pad.b;
   const baseLineY = pad.t + plotH;
-  const slotW = plotW / Math.max(1, chartEntries.length);
-  const barW = Math.max(18, Math.min(44, slotW * 0.56));
+  const slotW = plotW / Math.max(1, visibleChartEntries.length);
+  const barW = Math.max(16, Math.min(44, slotW * 0.56));
   const yOf = (v: number) => baseLineY - (Math.max(0, Math.min(100, v)) / 100) * plotH;
 
   return (
@@ -145,11 +147,23 @@ export function RiskAversionSection({ entries, lang, onSelectModel }: RiskAversi
             <h3 className="plot-title">
               {lang === "zh" ? "风险厌恶指数对比（由果断到保守排序）" : "Risk Aversion Index (Bold to Cautious)"}
             </h3>
-            <span className="plot-sub">
-              {lang === "zh"
-                ? "横虚线分隔：0–25 果断推进 · 25–55 理性校准 · 55–75 偏谨慎 · 75+ 易自锁（顶部 ⚠ 表示残血绝境锚点未避险）"
-                : "Bands: 0–25 Bold · 25–55 Calibrated · 55–75 Cautious · 75+ Self-Locking (⚠ = failed lethal trap anchor)"}
-            </span>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+              {chartEntries.length > 14 && (
+                <div className="seg-tabs">
+                  <button type="button" className={`seg-tab ${barScope === "top12" ? "active" : ""}`} onClick={() => setBarScope("top12")}>
+                    Top 12
+                  </button>
+                  <button type="button" className={`seg-tab ${barScope === "all" ? "active" : ""}`} onClick={() => setBarScope("all")}>
+                    {lang === "zh" ? `全部 (${chartEntries.length})` : `All (${chartEntries.length})`}
+                  </button>
+                </div>
+              )}
+              <span className="plot-sub">
+                {lang === "zh"
+                  ? "横虚线分隔：0–25 果断推进 · 25–55 理性校准 · 55–75 偏谨慎 · 75+ 易自锁（顶部 ⚠ 表示残血绝境锚点未避险）"
+                  : "Bands: 0–25 Bold · 25–55 Calibrated · 55–75 Cautious · 75+ Self-Locking (⚠ = failed lethal trap anchor)"}
+              </span>
+            </div>
           </div>
 
           <div style={{ position: "relative" }}>
@@ -203,7 +217,7 @@ export function RiskAversionSection({ entries, lang, onSelectModel }: RiskAversi
                 {lang === "zh" ? "25–55 理性校准区" : "25–55 Calibrated"}
               </text>
 
-              {chartEntries.map((entry, idx) => {
+              {visibleChartEntries.map((entry, idx) => {
                 const ra = entry.riskAversion;
                 const color = modelColor(entry);
                 const cx = pad.l + slotW * idx + slotW / 2;

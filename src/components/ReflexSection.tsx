@@ -77,6 +77,7 @@ function compactReflexLabel(entry: ModelEntry): string {
 
 export function ReflexSection({ entries, lang, onSelectModel }: ReflexSectionProps) {
   const [chartTab, setChartTab] = useState<"bars" | "scatter">("bars");
+  const [barScope, setBarScope] = useState<"top12" | "all">("top12");
   const [hovered, setHovered] = useState<{ entry: ModelEntry; xPct: number; yPx: number } | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
@@ -109,12 +110,13 @@ export function ReflexSection({ entries, lang, onSelectModel }: ReflexSectionPro
   for (let v = 0; v <= maxLatMs; v += tickStep) xTicks.push(v);
 
   // Vertical column geometry
+  const barEntries = barScope === "top12" && reflexEntries.length > 14 ? reflexEntries.slice(0, 12) : reflexEntries;
   const bPad = { l: 50, r: 22, t: 30, b: 108 };
   const bPlotW = CW - bPad.l - bPad.r;
   const bPlotH = CH - bPad.t - bPad.b;
   const baseLineY = bPad.t + bPlotH;
-  const slotW = bPlotW / Math.max(1, reflexEntries.length);
-  const barW = Math.max(18, Math.min(44, slotW * 0.56));
+  const slotW = bPlotW / Math.max(1, barEntries.length);
+  const barW = Math.max(16, Math.min(44, slotW * 0.56));
   const by = (score: number) => baseLineY - (Math.max(0, Math.min(100, score)) / 100) * bPlotH;
 
   return (
@@ -160,11 +162,23 @@ export function ReflexSection({ entries, lang, onSelectModel }: ReflexSectionPro
                 {lang === "zh" ? "反应时间 vs 生存分" : "Reaction Time vs. Score"}
               </button>
             </div>
-            <span className="plot-sub">
-              {chartTab === "bars"
-                ? (lang === "zh" ? "10 个危机场景均分 (0–100) · 悬停查看存活率与战术分布" : "Mean across 10 crisis scenarios (0–100) · hover for survival & tactics")
-                : (lang === "zh" ? "越靠左上越强 · 红色虚线为贴脸苦力怕 2.8s 引爆红线" : "Top-left is best · red dashed line = 2.8s creeper fuse")}
-            </span>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+              {chartTab === "bars" && reflexEntries.length > 14 && (
+                <div className="seg-tabs">
+                  <button type="button" className={`seg-tab ${barScope === "top12" ? "active" : ""}`} onClick={() => setBarScope("top12")}>
+                    Top 12
+                  </button>
+                  <button type="button" className={`seg-tab ${barScope === "all" ? "active" : ""}`} onClick={() => setBarScope("all")}>
+                    {lang === "zh" ? `全部 (${reflexEntries.length})` : `All (${reflexEntries.length})`}
+                  </button>
+                </div>
+              )}
+              <span className="plot-sub">
+                {chartTab === "bars"
+                  ? (lang === "zh" ? "10 个危机场景均分 (0–100) · 悬停查看存活率与战术分布" : "Mean across 10 crisis scenarios (0–100) · hover for survival & tactics")
+                  : (lang === "zh" ? "越靠左上越强 · 红色虚线为贴脸苦力怕 2.8s 引爆红线" : "Top-left is best · red dashed line = 2.8s creeper fuse")}
+              </span>
+            </div>
           </div>
 
           <div style={{ position: "relative" }}>
@@ -181,7 +195,7 @@ export function ReflexSection({ entries, lang, onSelectModel }: ReflexSectionPro
                     </g>
                   );
                 })}
-                {reflexEntries.map((entry, idx) => {
+                {barEntries.map((entry, idx) => {
                   const r = entry.reflex;
                   const color = modelColor(entry);
                   const cx = bPad.l + slotW * idx + slotW / 2;

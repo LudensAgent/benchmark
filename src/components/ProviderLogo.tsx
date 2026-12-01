@@ -13,7 +13,7 @@ interface ProviderSvgGlyphProps {
   color?: string;
 }
 
-type KnownVendor = "openai" | "deepseek" | "anthropic" | "google" | "other";
+type KnownVendor = "openai" | "deepseek" | "anthropic" | "google" | "zhipu" | "qwen" | "moonshot" | "minimax" | "xiaomi" | "bytedance" | "other";
 
 export function detectVendor(provider: string): KnownVendor {
   const norm = provider.toLowerCase();
@@ -21,6 +21,12 @@ export function detectVendor(provider: string): KnownVendor {
   if (norm.includes("deepseek")) return "deepseek";
   if (norm.includes("anthropic") || norm.includes("claude")) return "anthropic";
   if (norm.includes("google") || norm.includes("gemini")) return "google";
+  if (norm.includes("zhipu") || norm.includes("glm") || norm.includes("zai") || norm.includes("z-ai")) return "zhipu";
+  if (norm.includes("qwen") || norm.includes("alibaba")) return "qwen";
+  if (norm.includes("moonshot") || norm.includes("kimi")) return "moonshot";
+  if (norm.includes("minimax")) return "minimax";
+  if (norm.includes("xiaomi") || norm.includes("mimo")) return "xiaomi";
+  if (norm.includes("bytedance") || norm.includes("seed") || norm.includes("doubao")) return "bytedance";
   return "other";
 }
 
@@ -56,6 +62,50 @@ function VendorPaths({ vendor, color }: { vendor: KnownVendor; color: string }) 
           fill={color}
           fillRule="evenodd"
           d="M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z"
+        />
+      );
+    case "zhipu":
+      return (
+        <path
+          fill={color}
+          fillRule="evenodd"
+          d="M4.5 3A1.5 1.5 0 003 4.5v15A1.5 1.5 0 004.5 21h15a1.5 1.5 0 001.5-1.5v-15A1.5 1.5 0 0019.5 3h-15zm2.4 4.2h10.2v2.45L10.35 14.4h6.75v2.4H6.9v-2.45L13.65 9.6H6.9V7.2z"
+        />
+      );
+    case "qwen":
+      return (
+        <path
+          fill={color}
+          d="M12 1.8l2.55 5.45 5.95-.7-3.45 4.95 3.45 4.95-5.95-.7L12 21.2l-2.55-5.45-5.95.7 3.45-4.95-3.45-4.95 5.95.7L12 1.8zm0 6.1a3.6 3.6 0 100 7.2 3.6 3.6 0 000-7.2z"
+        />
+      );
+    case "moonshot":
+      return (
+        <path
+          fill={color}
+          d="M14.8 2.6a9.6 9.6 0 106.6 15.8 7.8 7.8 0 01-10.2-10.2 7.7 7.7 0 013.6-5.6zm4.1 1.4l.85 2.15 2.15.85-2.15.85-.85 2.15-.85-2.15-2.15-.85 2.15-.85.85-2.15z"
+        />
+      );
+    case "minimax":
+      return (
+        <path
+          fill={color}
+          d="M3 18.5V6.5a1 1 0 011.68-.73L12 12.6l7.32-6.83A1 1 0 0121 6.5v12h-3.1V11.2L12 16.65 6.1 11.2v7.3H3z"
+        />
+      );
+    case "xiaomi":
+      return (
+        <path
+          fill={color}
+          fillRule="evenodd"
+          d="M5.5 3A2.5 2.5 0 003 5.5v13A2.5 2.5 0 005.5 21h13a2.5 2.5 0 002.5-2.5v-13A2.5 2.5 0 0018.5 3h-13zm1.3 5h5.9c1.55 0 2.5.95 2.5 2.5V16h-2.1v-5.1c0-.5-.28-.8-.8-.8H8.9V16H6.8V8zm3 3.2h2.1V16H9.8v-4.8zM16.1 8h2.1v8h-2.1V8z"
+        />
+      );
+    case "bytedance":
+      return (
+        <path
+          fill={color}
+          d="M4.2 7.2l3.1 1.1v8.8l-3.1 1.1V7.2zm4.8 2.6l3.1-1.1v7.8l-3.1 1.1V9.8zm4.8-3.6l3.1 1.1v10.2l-3.1-1.1V6.2zm4.8-1.4l3.1 1.1v11.8l-3.1-1.1V4.8z"
         />
       );
     default:

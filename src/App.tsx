@@ -6,11 +6,12 @@ import { ComparePage } from "./components/ComparePage";
 import { LeaderboardTable } from "./components/LeaderboardTable";
 import { ModelDrawer } from "./components/ModelDrawer";
 import { OverviewPage } from "./components/OverviewPage";
+import { ProviderLogo } from "./components/ProviderLogo";
 import { ReflexSection } from "./components/ReflexSection";
 import { RiskAversionSection } from "./components/RiskAversionSection";
 import { TopNav } from "./components/TopNav";
 import { dict, pickText } from "./i18n";
-import { formatLatencySec, shortModelLabel } from "./utils/format";
+import { formatLatencySec, providerAccentColor, shortModelLabel } from "./utils/format";
 import type { ActionInspectorFocus, AdapterDataset, BenchmarkRegistry, Lang, ModelEntry, PageView, Theme } from "./types";
 
 export function App() {
@@ -24,6 +25,7 @@ export function App() {
 
   const [search, setSearch] = useState("");
   const [provider, setProvider] = useState("all");
+  const [spotlightProvider, setSpotlightProvider] = useState<string | null>(null);
   const [tier, setTier] = useState("all");
   const [paretoOnly, setParetoOnly] = useState(false);
   const [compareIds, setCompareIds] = useState<string[]>([]);
@@ -147,11 +149,17 @@ export function App() {
     setCompareIds(prev => (prev.includes(id) ? prev.filter(x => x !== id) : prev.length < 4 ? [...prev, id] : prev));
   }
 
+  const providersInBoard = useMemo(
+    () => [...new Set(filteredEntries.map(e => e.provider))],
+    [filteredEntries],
+  );
+
   function openAdapter(id: string) {
     setActiveAdapterId(id);
     setView("leaderboard");
     setSearch("");
     setProvider("all");
+    setSpotlightProvider(null);
     setTier("all");
     setParetoOnly(false);
     setCompareIds([]);
@@ -209,10 +217,10 @@ export function App() {
           </aside>
 
           <main className="bench-content">
-            {/* Section 1: Clean Header + Inline Reference Strip + Main Leaderboard */}
-            <section className="page-band" id="leaderboard">
+            {/* Hero Header */}
+            <div className="hero-band">
               <div className="container">
-                <div className="hero-compact">
+                <div className="hero-compact" style={{ marginBottom: 0 }}>
                   <div>
                     <h1 className="page-title">
                       {pickText(activeAdapter.meta.name, lang)}
@@ -233,6 +241,46 @@ export function App() {
                     </a>
                   )}
                 </div>
+              </div>
+            </div>
+
+            {/* Sticky Frosted-Glass Vendor Spotlight Bar */}
+            {providersInBoard.length > 1 && (
+              <div className="vendor-spotlight-bar" role="region" aria-label={lang === "zh" ? "厂商聚光灯" : "Vendor spotlight"}>
+                <div className="container vendor-spotlight-inner">
+                  <button
+                    type="button"
+                    className={`vendor-spotlight-chip ${spotlightProvider === null ? "active" : ""}`}
+                    style={spotlightProvider === null ? { borderColor: "var(--accent)" } : undefined}
+                    onClick={() => setSpotlightProvider(null)}
+                  >
+                    {lang === "zh" ? `全部 (${filteredEntries.length})` : `All (${filteredEntries.length})`}
+                  </button>
+                  {providersInBoard.map(prov => {
+                    const selected = spotlightProvider === prov;
+                    const provColor = providerAccentColor(prov);
+                    const count = filteredEntries.filter(e => e.provider === prov).length;
+                    return (
+                      <button
+                        key={prov}
+                        type="button"
+                        className={`vendor-spotlight-chip ${selected ? "active" : ""} ${spotlightProvider !== null && !selected ? "dimmed" : ""}`}
+                        style={selected ? { borderColor: provColor } : undefined}
+                        onClick={() => setSpotlightProvider(prev => (prev === prov ? null : prov))}
+                      >
+                        <ProviderLogo provider={prov} size={14} color={provColor} />
+                        <span>{prov}</span>
+                        <span style={{ fontSize: 10.5, color: "var(--muted)", fontFamily: "var(--mono)" }}>{count}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Section 1: Inline Reference Strip + Main Leaderboard */}
+            <section className="page-band" id="leaderboard">
+              <div className="container">
 
                 {leaders && (
                   <div className="summary-strip">
@@ -297,6 +345,7 @@ export function App() {
               adapter={activeAdapter}
               entries={filteredEntries}
               lang={lang}
+              activeProvider={spotlightProvider}
               onSelectModel={handleSelectModel}
             />
 
