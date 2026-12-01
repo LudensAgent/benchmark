@@ -124,6 +124,12 @@ export interface ReflexEpisodeSummary {
   resolveLatencyMs: number | null;
   turnsTaken: number;
   invalidCallCount: number;
+  tacticalScore?: number | null;
+  tacticalCorrect?: boolean | null;
+  deathCause?: "latency_before_action" | "latency_between_turns" | "provider_error" | "tactical_or_stall" | null;
+  deathReason?: string | null;
+  turn0LatencyMs?: number | null;
+  fatalTurnLatencyMs?: number | null;
   scoreTotal: number;
   firstTurnAction: string;
 }
@@ -131,6 +137,8 @@ export interface ReflexEpisodeSummary {
 export interface ReflexSummaryData {
   runId: string;
   reflexScore: number;
+  tacticalScore?: number | null;
+  tacticalAccuracy?: number | null;
   survivalRate: number;
   resolutionRate: number;
   firstReflexP50Ms: number | null;

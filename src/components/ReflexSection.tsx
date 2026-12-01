@@ -43,6 +43,28 @@ function statusBadge(status: ReflexEpisodeSummary["status"], lang: Lang): { labe
   }
 }
 
+function deathCauseLabel(ep: ReflexEpisodeSummary, lang: Lang): string | null {
+  if (ep.status !== "dead") return null;
+  const t0Lat = ep.turn0LatencyMs ? formatLatencySec(ep.turn0LatencyMs) : null;
+  const fatalLat = ep.fatalTurnLatencyMs ? formatLatencySec(ep.fatalTurnLatencyMs) : t0Lat;
+  switch (ep.deathCause) {
+    case "latency_before_action":
+      return lang === "zh"
+        ? `首轮等响应超时阵亡${t0Lat ? ` (${t0Lat})` : ""} · 指令本身正确`
+        : `Died waiting on Turn 1${t0Lat ? ` (${t0Lat})` : ""} · Valid action`;
+    case "latency_between_turns":
+      return lang === "zh"
+        ? `续轮等响应超时阵亡${fatalLat ? ` (${fatalLat})` : ""} · 指令本身正确`
+        : `Died waiting on Turn ${ep.turnsTaken}${fatalLat ? ` (${fatalLat})` : ""} · Valid action`;
+    case "provider_error":
+      return lang === "zh" ? "接口报错期间阵亡" : "Died during provider error";
+    case "tactical_or_stall":
+      return lang === "zh" ? "未及时有效应对（空转/指令异常）" : "Stalled or invalid action under threat";
+    default:
+      return null;
+  }
+}
+
 function compactReflexLabel(entry: ModelEntry): string {
   const base = entry.model
     .replace(/^gpt-/, "")
@@ -350,7 +372,8 @@ export function ReflexSection({ entries, lang, onSelectModel }: ReflexSectionPro
               <thead>
                 <tr>
                   <th className="left">{lang === "zh" ? "模型" : "Model"}</th>
-                  <th>{lang === "zh" ? "综合分" : "Score"}</th>
+                  <th>{lang === "zh" ? "实时分" : "Score"}</th>
+                  <th>{lang === "zh" ? "决策分" : "Tactics"}</th>
                   <th>{lang === "zh" ? "存活率" : "Survival"}</th>
                   <th>{lang === "zh" ? "化解率" : "Resolved"}</th>
                   <th>{lang === "zh" ? "首动 P50" : "First P50"}</th>
@@ -390,6 +413,9 @@ export function ReflexSection({ entries, lang, onSelectModel }: ReflexSectionPro
                           </div>
                         </td>
                         <td><strong>{r.reflexScore.toFixed(2)}</strong></td>
+                        <td className={typeof r.tacticalScore === "number" && r.tacticalScore >= 90 ? "val-good" : ""}>
+                          {typeof r.tacticalScore === "number" ? r.tacticalScore.toFixed(0) : "—"}
+                        </td>
                         <td className={r.survivalRate >= 80 ? "val-good" : r.survivalRate >= 60 ? "val-warn" : "val-bad"}>
                           {r.survivalRate.toFixed(0)}%
                         </td>
@@ -417,12 +443,13 @@ export function ReflexSection({ entries, lang, onSelectModel }: ReflexSectionPro
                       </tr>
                       {isOpen && (
                         <tr className="reflex-detail-row">
-                          <td colSpan={7 + TIERS.length} className="left" style={{ padding: 14, background: "var(--fill-subtle)" }}>
+                          <td colSpan={8 + TIERS.length} className="left" style={{ padding: 14, background: "var(--fill-subtle)" }}>
                             <div className="reflex-episode-grid">
                               {r.episodes.map(ep => {
                                 const badge = statusBadge(ep.status, lang);
                                 const tone = badge.cls.replace("reflex-badge-", "") as "good" | "info" | "warn" | "dead";
                                 const firstLat = ep.firstReflexLatencyMs !== null ? formatLatencySec(ep.firstReflexLatencyMs) : "—";
+                                const causeNote = deathCauseLabel(ep, lang);
                                 return (
                                   <button
                                     key={ep.scenarioId}
@@ -434,7 +461,13 @@ export function ReflexSection({ entries, lang, onSelectModel }: ReflexSectionPro
                                       title: ep.title,
                                       badgeLabel: badge.label,
                                       badgeTone: tone,
-                                      metaLine: `HP ${ep.finalHp}/${ep.initialHp} · ${lang === "zh" ? "首动" : "1st"} ${firstLat} · ${lang === "zh" ? "承伤" : "Dmg"} ${ep.damageDuringThinkingHp.toFixed(1)} · ${lang === "zh" ? "得分" : "Score"} ${ep.scoreTotal.toFixed(1)}`,
+                                      metaLine: [
+                                        `HP ${ep.finalHp}/${ep.initialHp}`,
+                                        `${lang === "zh" ? "首动" : "1st"} ${firstLat}`,
+                                        `${lang === "zh" ? "承伤" : "Dmg"} ${ep.damageDuringThinkingHp.toFixed(1)}`,
+                                        `${lang === "zh" ? "得分" : "Score"} ${ep.scoreTotal.toFixed(1)}`,
+                                        ...(causeNote ? [causeNote] : []),
+                                      ].join(" · "),
                                       rawAction: ep.firstTurnAction,
                                     })}
                                   >
@@ -449,6 +482,11 @@ export function ReflexSection({ entries, lang, onSelectModel }: ReflexSectionPro
                                       <span>{lang === "zh" ? "首动" : "1st"} {firstLat}</span>
                                       <span>{lang === "zh" ? "承伤" : "Dmg"} {ep.damageDuringThinkingHp.toFixed(1)}</span>
                                     </div>
+                                    {causeNote && (
+                                      <div style={{ fontSize: 11, color: "var(--warning)", fontWeight: 600 }}>
+                                        ⏱ {causeNote}
+                                      </div>
+                                    )}
                                     <div className="ep-summary">{summarizeAdapterAction(ep.firstTurnAction, lang)}</div>
                                     <div className="ep-trace-hint">
                                       <span className="ep-trace-code">{ep.firstTurnAction}</span>

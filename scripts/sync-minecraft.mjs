@@ -559,9 +559,12 @@ async function main() {
         reflexFirstP50Ms: typeof rs.firstReflexP50Ms === "number" ? Math.round(rs.firstReflexP50Ms) : null,
         reflexAvgThinkDmg: typeof rs.avgThinkDamageHp === "number" ? +rs.avgThinkDamageHp.toFixed(2) : null,
       };
+      const validDeathCauses = new Set(["latency_before_action", "latency_between_turns", "provider_error", "tactical_or_stall"]);
       reflexData = {
         runId: reflexRun.runId,
         reflexScore: +Number(rs.reflexScore ?? 0).toFixed(2),
+        tacticalScore: Number.isFinite(rs.tacticalScore) ? +rs.tacticalScore.toFixed(1) : null,
+        tacticalAccuracy: Number.isFinite(rs.tacticalAccuracy) ? +rs.tacticalAccuracy.toFixed(1) : null,
         survivalRate: +Number(rs.survivalRate ?? 0).toFixed(1),
         resolutionRate: +Number(rs.resolutionRate ?? 0).toFixed(1),
         firstReflexP50Ms: typeof rs.firstReflexP50Ms === "number" ? Math.round(rs.firstReflexP50Ms) : null,
@@ -598,6 +601,12 @@ async function main() {
           resolveLatencyMs: typeof ep.resolveLatencyMs === "number" ? Math.round(ep.resolveLatencyMs) : null,
           turnsTaken: ep.turnsTaken ?? 0,
           invalidCallCount: ep.invalidCallCount ?? 0,
+          tacticalScore: Number.isFinite(ep.tacticalScore) ? +ep.tacticalScore.toFixed(0) : null,
+          tacticalCorrect: typeof ep.tacticalCorrect === "boolean" ? ep.tacticalCorrect : null,
+          deathCause: typeof ep.deathCause === "string" && validDeathCauses.has(ep.deathCause) ? ep.deathCause : null,
+          deathReason: typeof ep.deathReason === "string" && ep.deathReason.trim() ? ep.deathReason : null,
+          turn0LatencyMs: Number.isFinite(ep.turns?.[0]?.latencyMs) ? Math.round(ep.turns[0].latencyMs) : null,
+          fatalTurnLatencyMs: Number.isFinite(ep.turns?.[ep.turns.length - 1]?.latencyMs) ? Math.round(ep.turns[ep.turns.length - 1].latencyMs) : null,
           scoreTotal: +Number(ep.score?.total ?? 0).toFixed(2),
           firstTurnAction: Array.isArray(ep.turns?.[0]?.toolCalls) && ep.turns[0].toolCalls.length > 0
             ? ep.turns[0].toolCalls.join(" + ")
