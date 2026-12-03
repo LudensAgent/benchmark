@@ -51,6 +51,7 @@ const TOOL_LABELS: Record<string, ToolCopy> = {
     repeatEn: n => `gather resources ${n}x`,
   },
   "block.gather_with_observation_retry": { zh: "观察后重试采集资源", en: "observe & retry gathering" },
+  "block.mine_and_pickup_with_drop_observation_retry": { zh: "挖掘并观察拾取掉落物（含重试）", en: "mine & pick up drops with retry" },
   "block.place": {
     zh: "放置方块",
     en: "place block",

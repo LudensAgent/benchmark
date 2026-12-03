@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-12-01T21:22:43.065Z",
+  "generatedAt": "2026-12-03T16:27:36.602Z",
   "defaultAdapterId": "minecraft-mineflayer",
   "adapters": [
     {
@@ -15,7 +15,7 @@
         "en": "Minecraft"
       },
       "status": "live",
-      "entryCount": 29,
+      "entryCount": 30,
       "packCount": 3,
       "summary": {
         "zh": "60 冻结帧 + 2×30 缓存回放 + 16 保守度 + 14 性格偏好 + 10 实时反应危机",
